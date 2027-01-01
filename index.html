@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galerie spritů — Krypta Arény</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #0b0c10;
+      color: #f3e8d2;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .sprite-card {
+      background: rgba(24, 26, 32, 0.92);
+      border: 1px solid rgba(212, 168, 92, 0.35);
+      box-shadow: inset 0 0 0 2px #050304, 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    .checker {
+      background-image:
+        linear-gradient(45deg, #1b1d24 25%, transparent 25%),
+        linear-gradient(-45deg, #1b1d24 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1b1d24 75%),
+        linear-gradient(-45deg, transparent 75%, #1b1d24 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #12141a;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+  <div class="max-w-6xl mx-auto">
+    <!-- Hlavička -->
+    <header class="mb-8 text-center">
+      <h1 class="text-3xl sm:text-4xl font-bold text-[#ffdf9e] tracking-wide mb-2">
+        ⚜ Galerie spritů — Krypta Arény ⚜
+      </h1>
+      <p class="text-sm sm:text-base text-[#c7b89c]">
+        Kompletní přehled všech <strong>10 hrdinů (32×32 px)</strong> a <strong>8 monster</strong> použitých ve hře. Kliknutím na tlačítko si každý sprite stáhneš jako PNG.
+      </p>
+    </header>
+
+    <!-- Hrdinové -->
+    <section class="mb-10">
+      <h2 class="text-xl font-bold text-[#ffcf6e] border-b border-[#6b522e] pb-2 mb-4 uppercase tracking-wider">
+        Hrdinové (32×32 px)
+      </h2>
+      <div id="heroes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4"></div>
+    </section>
+
+    <!-- Monstra -->
+    <section class="mb-10">
+      <h2 class="text-xl font-bold text-[#7e9eb4] border-b border-[#3a4a58] pb-2 mb-4 uppercase tracking-wider">
+        Monstra, Elementálové &amp; Nepřátelé
+      </h2>
+      <div id="monsters-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- Speciální bossové, pomocníci a rekvizity -->
+    <section>
+      <h2 class="text-xl font-bold text-[#e0483a] border-b border-[#6b2424] pb-2 mb-4 uppercase tracking-wider">
+        Bossové, Pomocníci &amp; Rekvizity
+      </h2>
+      <div id="specials-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    // Paleta a data monster přesně z Krypta Arény_2.html
+    const PAL = {
+      k: "#0a0608", w: "#d8cfb8", g: "#8b8f9c", d: "#474955", r: "#a3222a",
+      R: "#e0483a", o: "#e8862e", y: "#ffd65a", n: "#6b4428", s: "#c99a72",
+      G: "#5c8a3a", L: "#93bd52", p: "#5b2d78", P: "#9a55c4", b: "#2c5a96",
+      c: "#8fd8ff", e: "#7dffa8", E: "#1f8a5c"
+    };
+
+    const ELE = a => ["....AA......","...AaaA...A.","..AaBBaA....",".A.aBaBa.A..","..AaaaaaA...",".AaaBBaaaA..","AaA.aaaa.aA.","A..AaBBaA..A","....aaaa....","...Aa..aA...","...A....A..."].join("|").replace(/A/g, a[0]).replace(/a/g, a[1]).replace(/B/g, a[2]);
+
+    const ART = {
+      skeleton: "....wwww....|...wwwwww...|...wkwwkw...|....wwww....|.....kk....g|..wwwwwwww.g|.w.kwwwwk.wg|.w.wwkkww..n|...kwwwwk...|....w..w....|....w..w....|...ww..ww...",
+      goblin:   "............|............|.L..GGGG..L.|.LLGGGGGGLL.|..LGyGGyGL..|...GGkkGG...|....GwwG..g.|..nnnnnnnng.|.G.nnnnnn.G.|...nn..nn...|...GG..GG...",
+      imp:      ".r........r.|.rr.rrrr.rr.|..rrRRRRrr..|...RyRRyR...|r..RRkkRR..r|rr.RRwwRR.rr|rrrrRRRRrrrr|rr..RRRR..rr|r...R..R...r|....r..r....|...kk..kk...",
+      lich:     "...y.yy.y...|...yyyyyy...|....wwww....|...wcwwcw...|....wkkw..c.|..pppwwppcc.|.pPPpppppPn.|.wpPPyyPPpw.|...pPppPp.n.|..ppPppPpp..|.pp.pppp.pp.|.p...pp...p.",
+      brute:    "...ssssss...|..ssssssss..|..skRsskRs..|...swkkws...|.sssssssssg.|ssnnnnnnnsgg|ssnwrrwnnsgg|ss.wrrrwn.n.|ss.wwrwww.n.|...nnnnnn...|...ss..ss...|..kkk..kkk..",
+      hound:    "............|............|.........k.k|.........RRR|o.......RRyR|.o.rrrrrRRRR|.rrrrrrrrRww|..rrrrrrrr..|..rr.rr.rr..|..k..k..k..k",
+      spider:   "............|............|k..k....k..k|.k..k..k..k.|..k.dddd.k..|...dddddd...|kkkddRRddkkk|...dRddRd...|..k.dddd.k..|.k..kwwk..k.|k..........k",
+      warrior:  "....gggg....|...gddddg...|...gkyykg...|....gggg....|..ddrrrrdd..|.gggrrrrgggw|.gdgrrrrgdgw|.s.gnyyng.sw|...rrrrrr..w|...rggggr..n|...dg..gd...|...dg..gd...|..ddd..ddd..",
+      rat:      "............|............|............|............|........nn..|.......nnnRn|..s..nnnnnnn|.s..nnnnnnns|.s.nnnnnnn..|..snnnnnn...|...k.k..k.k.",
+      beetle:   "............|............|............|...k....k...|....k..k....|..k.EeeE.k..|...kEEEEk...|.kkEeEEeEkk.|...kEEEEk...|..k.kEEk.k..",
+      demon:    "w..........w|ww.rrrrrr.ww|.wwrrrrrrww.|...ryrryr...|.R.rkwwkr.R.|RRrrrrrrrrRR|RRRrRRRRrRRR|R.rrRrrRrr.R|...kkkkkk..g|...rr..rr..g|..kkk..kkk..",
+      bandit:   "....nnnn....|...nnnnnn...|...nsssssn..|...rrrrrr...|....rrrr....|..nndnndnn..|.snnddddnns.|.g.nnyynn.g.|.g.dddddd.g.|...dd..dd...|..nnn..nnn..",
+      fire:     ELE("roy"),
+      ice:      ELE("bcw"),
+      earth:    ELE("dng"),
+      ghoul:    "............|....GGGG....|...GkGGkG...|...GGkkGG...|..GGGwwGGG..|.GG.GGGG.GG.|.G..nGGn..G.|ww..nnnn..ww|....GG.GG...|...GG...GG..|..ww.....ww.",
+      banshee:  "....wwww....|..wwwwwwww..|.wwkcwwckww.|.w.wwkkww.w.|.w.wwkkww.w.|cc.cwwwwc.cc|.c.ccwwcc.c.|...cccccc...|...ccccccc..|....cccc.c..|.....cc...c.",
+      scarecrow:"....nnnn....|...nnnnnn...|.nnnnnnnnnn.|....yyyy....|....okko....|nnnnrrrrnnnn|y..rrnrrr..y|....rrrr....|...rrnrrr...|.....nn.....|.....nn.....",
+      flesh:    "...ss.......|..sRks.sss..|..ssssssRks.|.sssrssssss.|sskRssssssss|ssssssrrsss.|.ssrsskkksss|ssssswwwkss.|.sssssssss..|..ss.ss.ss..|.rr..rr..rr.",
+      eye:      "....rrrr....|..rrwwwwrr..|.rwwwwwwwwr.|.wwwbbbbwww.|rwwbbkkbbwwr|.wwbbkkbbww.|.wwwbbbbwww.|..rwwwwwwr..|..r.rrrr.r..|.r..r..r..r.|r...r..r...r",
+      ettin:    ".ggg....ggg.|gkRkg..gkRkg|ggggg..ggggg|.gkgggggggk.|ggggggdggggg|ggdgggdggdgg|gg.ggdddgg.g|dd.gggdgg.dd|...ggg.ggg..|...ggg.ggg..|..dddd.dddd.",
+      drake:    "w..........w|.w...rr...w.|..w.rrrr.w..|....yrry....|....rrrr....|...rwkkwr...|..rrooorr...|.rr.ooo.rr..|.r..ooo..r..|....r..r..rr|...kk..kkrr.",
+      horse:    "..........cc..|.........wwwc.|.........wkww.|........cww.ww|.c.....cww....|cc.wwwwwww....|c.wkwkwkwww...|..wwwwwwwww...|..w.w...w.w...|..w.w...w.w...|.ww.ww.ww.ww..",
+      sarcher:  "....wwww....|...wwwwww...|...wekwek...|....wwww..n.|.....ww...gn|..wwwwwwwwgn|.w.wkkkk..gn|....wwww..n.|....w..w....|....w..w....|...ww..ww...",
+      smage:    "....pppp....|...pppppp.e.|...pekkep.ee|....wwww..n.|..PPpwwpPPn.|.PPPpppppPn.|.w.PppppP.w.|...PpyypP.n.|...pppppp...|..pppppppp..|..pp.pp.pp..",
+      minion:   "....dddd....|...dwwwwd...|...wekkew...|....wwww.e..|.gggEEEEgg.e|gEgEwEEwEwee|gEEg.wwww..e|gEEgEwEEwE.n|gggg.EEEE..n|.gg.dE..Ed..|....ww..ww..|...ddd..ddd.",
+      skull:    "..wwwwwwww..|.wwwwwwwwww.|wwwwwwwwwwww|wkkkwwwwkkkw|wkRkwwwwkRkw|wkkkwkkwkkkw|.wwwwkkwwww.|..wwwwwwww..|..wkwkkwkw.."
+    };
+
+    const HERO_INFO = [
+      ["warhybrid",   "Válečník (Hybrid)"],
+      ["paladin",     "Paladin"],
+      ["berserker",   "Berserker"],
+      ["infiltrator", "Infiltrátor"],
+      ["saboteur",    "Sabotér"],
+      ["wizard",      "Čistý mág"],
+      ["necro",       "Nekromancer"],
+      ["summoner",    "Summoner"],
+      ["archer",      "Lukostřelec"],
+      ["tamer",       "Krotitel"]
+    ];
+
+    const MONSTER_INFO = [
+      ["skeleton",  "Kostlivec"],
+      ["goblin",    "Goblin"],
+      ["imp",       "Imp"],
+      ["lich",      "Lich"],
+      ["brute",     "Brute"],
+      ["hound",     "Pekelný pes"],
+      ["spider",    "Pavouk (Morvena)"],
+      ["warrior",   "Temný rytíř"],
+      ["rat",       "Krysa"],
+      ["beetle",    "Brouk"],
+      ["demon",     "Démon (Kharzul)"],
+      ["bandit",    "Bandita"],
+      ["fire",      "Ohnivý elementál"],
+      ["ice",       "Ledový elementál"],
+      ["earth",     "Zemní elementál"],
+      ["ghoul",     "Ghúl"],
+      ["banshee",   "Banshee"],
+      ["scarecrow", "Strašák"],
+      ["flesh",     "Golem z masa"],
+      ["eye",       "Nezavřené oko (Boss)"],
+      ["ettin",     "Urgoth dvojhlavý (Boss)"],
+      ["drake",     "Dráče (ART)"],
+      ["horse",     "Kostěný kůň"],
+      ["sarcher",   "Kostlivec lučištník"],
+      ["smage",     "Kostlivec mág"],
+      ["minion",    "Přivolaný strážce"],
+      ["skull",     "Lebka (UI Orb)"]
+    ];
+
+    // Procedurální sprite helpery pro speciální bossy a pomocníky
+    function pix(rows, pal) {
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      const w = Math.max(...rows.map(s => s.length));
+      c.width = w + 2; c.height = rows.length + 2;
+      const on = (x, y) => pal[rows[y]?.[x]];
+      for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= w; x++) {
+        const col = on(x, y) || ((on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) && "#040203");
+        if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); }
+      }
+      return c;
+    }
+
+    function dragonImg(fr, boss) {
+      const c = document.createElement("canvas"); c.width = 76; c.height = 60;
+      const g = c.getContext("2d"); g.translate(2, 2);
+      const P = boss
+        ? { body: "#2f5a3c", dark: "#1b3326", belly: "#a8945c", mem: "#7a2a26", mem2: "#4a1a1c", horn: "#d8cfb0" }
+        : { body: "#8a3a26", dark: "#54201a", belly: "#d09a52", mem: "#a85a2a", mem2: "#6a3018", horn: "#d8cfb0" };
+      const poly = (col, ...p) => { g.fillStyle = col; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill(); };
+      const line = (col, w, ...p) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+      const dot = (col, x, y, rad) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+      const curve = (a, b, d, r0, r1, col) => { for (let i = 0; i <= 20; i++) { const t = i / 20, u = 1 - t; dot(col, u * u * a[0] + 2 * u * t * b[0] + t * t * d[0], u * u * a[1] + 2 * u * t * b[1] + t * t * d[1], r0 + (r1 - r0) * t); } };
+      const wing = (ox, mem) => {
+        const [ex, ey, tx, ty] = [[24, 8, 3, 1], [20, 13, 0, 17], [22, 25, 4, 40]][fr], X = ox;
+        poly(mem, 36 + X, 30, ex + X, ey, tx + X, ty, tx + 8 + X, ty + 11, tx + 10 + X, ty + 8, tx + 17 + X, ty + 19, tx + 19 + X, ty + 14, 27 + X, 39);
+        line(P.horn, 2, 36 + X, 30, ex + X, ey, tx + X, ty);
+        line(P.dark, 1, ex + X, ey, tx + 10 + X, ty + 8);
+        line(P.dark, 1, ex + X, ey, tx + 19 + X, ty + 14);
+        poly(P.horn, ex + X - 1, ey, ex + X + 3, ey - 5, ex + X + 2, ey + 1);
+      };
+      wing(11, P.mem2);
+      curve([28, 40], [12, 58], [3, 43], 6, 1.5, P.body); poly(P.horn, 3, 44, 0, 34, 8, 40);
+      poly(P.dark, 40, 42, 48, 42, 49, 52, 42, 52); poly(P.dark, 30, 42, 37, 42, 36, 52, 30, 52);
+      dot(P.body, 30, 39, 9); dot(P.body, 40, 37, 10); g.fillStyle = P.body; g.fillRect(30, 30, 10, 17);
+      curve([43, 34], [55, 30], [54, 18], 7, 4.5, P.body);
+      curve([45, 42], [58, 32], [57, 22], 3, 2, P.belly); dot(P.belly, 38, 43, 4); dot(P.belly, 33, 44, 3);
+      for (const [x, y] of [[26, 31], [32, 28], [38, 27], [45, 27], [49, 21]]) poly(P.horn, x - 2, y + 2, x - 2, y - 5, x + 3, y + 1);
+      poly(P.dark, 23, 41, 34, 40, 33, 50, 26, 50); poly(P.dark, 43, 41, 50, 40, 53, 53, 46, 53);
+      for (const x of [26, 30, 34, 46, 50, 54]) poly(P.horn, x, 51, x + 4, 55, x, 55);
+      poly(P.horn, 52, 14, 40, 5, 57, 11); poly(P.horn, 56, 12, 50, 0, 61, 12);
+      poly(P.body, 49, 13, 58, 10, 71, 17, 71, 21, 58, 22, 50, 21);
+      poly("#ff8a20", 56, 21, 70, 21, 63, 26); poly(P.dark, 53, 21, 60, 23, 69, 25, 64, 28, 55, 26);
+      g.fillStyle = "#fff4d8"; for (const x of [60, 64, 68]) g.fillRect(x, 21, 1, 2); g.fillRect(63, 23, 1, 2);
+      g.fillStyle = "#ffd23a"; g.fillRect(56, 14, 4, 3); g.fillStyle = "#000"; g.fillRect(58, 14, 1, 3); g.fillRect(68, 17, 2, 1);
+      line(P.dark, 1, 54, 13, 62, 13);
+      wing(0, P.mem);
+      const im = g.getImageData(0, 0, 76, 60), d = im.data, on = new Uint8Array(76 * 60);
+      for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] > 110;
+      for (let i = 0; i < on.length; i++) {
+        if (on[i]) d[i * 4 + 3] = 255;
+        else if (on[i - 1] || on[i + 1] || on[i - 76] || on[i + 76]) d.set([5, 3, 4, 255], i * 4);
+        else d[i * 4 + 3] = 0;
+      }
+      g.putImageData(im, 0, 0);
+      return c;
+    }
+
+    const ADA = ["..............rr..........",".............rrr..........","............kggk..........","...........kgrrgk....s....","...........kggggk....s....",".........rrkkggkk....s....","........rrkgggggk....s....",".......rrrkggyggkgg..s....",".......rr.kgggggk.gggn....","......rr...kgggk.....n.kk.","......r..kkkgkkkkk....hhhh","...m..kkkhhhggghhhkkkkhrhh","..mmkkhhhhhhgghhhhhhhhhhhh",".mmkhhhhhhhhkghhhhhhhhkwhh","mm.khhhhhhhhkghhhhhhhk..kk","mm.khhhhhhhhgghhhhhhhk....","m..khhhk.kkkkkk.khhhhk....","...hhk.hhk......hhk.hhk...","...hhk..hhk.....hhk..hhk..","..hhk....hhk...hhk....hhk.","..kk.....kk....kk.....kk.."];
+    const WOLF = ["..................k.k.","..................kdkk","k................kdddk","dk...............ddrddk","ddk.....hhhhh...hdddddk",".ddk..hhddddddhhddkwww",".dddhhddddddddddd.....","..dddddddddddddd......","...dddddddddddd.......","...dd.dd....dd.dd.....","..dd...dd..dd...dd....","..kk....kk.kk....kk..."];
+    const WISP = [".....c.....","....cc.....","....cwc..c.","..c.cwc.cc.","..cccwwccc.",".ccwwwwwcc.",".cwwwwwwwc.",".cwkkwkkwc.",".cwkkwkkwc.",".ccwwkwwcc.","..ccwkwcc..","...ccccc..."];
+    const SWORD = ["..w..",".wsm.",".wsm.",".wsm.",".wsm.",".wsm.",".wsm.",".wsm.",".wsm.",".wsm.","yyyyy","y.n.y","..n..","..n..",".yyy."];
+
+    function buildHero32(id) {
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      c.width = 32; c.height = 32;
+      const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+      const face = (skin, eye = "#140c0c") => {
+        p(11, 7, 10, 8, skin);
+        p(13, 10, 2, 2, eye); p(17, 10, 2, 2, eye);
+        p(14, 13, 4, 1, "#6b4428");
+      };
+      p(12, 24, 3, 6, "#2b211a"); p(17, 24, 3, 6, "#2b211a");
+      if (id === "warhybrid") {
+        p(9, 15, 14, 10, "#7a1c1c"); p(11, 15, 10, 8, "#8a94a0"); p(11, 21, 10, 2, "#ffd65a");
+        p(10, 5, 12, 4, "#5c6472"); face("#d9b589");
+        p(23, 8, 3, 15, "#c3cbdc"); p(21, 19, 7, 2, "#d9a63c");
+        p(5, 14, 5, 9, "#5c3a21");
+      } else if (id === "paladin") {
+        p(9, 15, 14, 10, "#cfd6e3"); p(10, 16, 12, 8, "#e6ecf5"); p(13, 15, 6, 9, "#d9a63c");
+        p(10, 4, 12, 5, "#cfd6e3"); p(14, 2, 4, 3, "#ffd65a"); face("#e6c49e");
+        p(4, 12, 7, 13, "#e6ecf5"); p(5, 13, 5, 11, "#d9a63c");
+        p(23, 10, 2, 13, "#6b4428"); p(22, 8, 4, 4, "#ffd65a");
+      } else if (id === "berserker") {
+        p(9, 15, 14, 10, "#6b4428"); p(11, 17, 10, 5, "#4a2e19");
+        p(6, 15, 3, 7, "#c99a72"); p(23, 15, 3, 7, "#c99a72");
+        p(10, 6, 12, 3, "#8a221c"); p(9, 4, 2, 4, "#d8cfb8"); p(21, 4, 2, 4, "#d8cfb8"); face("#c99a72");
+        p(25, 4, 2, 22, "#6b4428"); p(22, 5, 8, 7, "#b4bcc8");
+      } else if (id === "infiltrator") {
+        p(10, 15, 12, 10, "#474955"); for (let y = 16; y < 24; y += 2) for (let x = 11; x < 21; x += 2) p(x, y, 1, 1, "#8b8f9c");
+        p(10, 5, 12, 4, "#24262e"); face("#d9b589"); p(11, 12, 10, 3, "#24262e");
+        p(23, 16, 2, 6, "#c3cbdc"); p(22, 20, 4, 1, "#d9a63c");
+      } else if (id === "saboteur") {
+        p(10, 15, 12, 10, "#5c2a1e"); p(10, 20, 12, 2, "#ffd65a");
+        p(10, 5, 12, 4, "#4a2016"); face("#d9b589");
+        p(4, 14, 6, 10, "#6b4428"); p(5, 15, 4, 8, "#8c5c32");
+      } else if (id === "wizard") {
+        p(9, 15, 14, 13, "#24478f"); p(14, 15, 4, 13, "#e6b84d");
+        p(8, 7, 16, 2, "#1c366b"); p(11, 3, 10, 4, "#24478f"); p(17, 1, 6, 4, "#24478f");
+        face("#e6c49e");
+        p(24, 9, 2, 18, "#6b4428"); p(23, 7, 4, 4, "#8fd8ff");
+      } else if (id === "necro") {
+        p(9, 15, 14, 14, "#1e1226"); p(12, 16, 8, 12, "#3a1e4d");
+        p(9, 5, 14, 10, "#140b1a"); p(11, 8, 10, 6, "#050306");
+        p(13, 10, 2, 2, "#7dffa8"); p(17, 10, 2, 2, "#7dffa8");
+        p(24, 8, 2, 19, "#4a3d30"); p(23, 6, 4, 4, "#d8cfb8");
+      } else if (id === "summoner") {
+        p(9, 15, 14, 13, "#1f6e4a"); p(10, 18, 12, 4, "#6b4428");
+        p(10, 5, 12, 4, "#1f6e4a"); p(14, 3, 4, 2, "#7dffa8"); face("#d9b589");
+        p(4, 14, 5, 9, "#6b4428");
+      } else if (id === "archer") {
+        p(10, 15, 12, 10, "#474955"); for (let y = 16; y < 24; y += 2) for (let x = 11; x < 21; x += 2) p(x, y, 1, 1, "#8b8f9c");
+        p(6, 9, 3, 10, "#6b4428"); p(7, 7, 1, 3, "#e0483a");
+        p(10, 5, 12, 4, "#2c5e2e"); face("#d9b589");
+        p(24, 9, 2, 14, "#6b4428"); p(22, 11, 2, 10, "#d8cfb8");
+      } else if (id === "tamer") {
+        p(9, 15, 14, 12, "#2c5e2e"); p(10, 16, 12, 6, "#6b4428");
+        p(10, 5, 12, 4, "#5c3a21"); face("#c99a72");
+        p(24, 6, 2, 22, "#6b4428"); p(21, 5, 5, 2, "#6b4428"); p(20, 6, 2, 3, "#6b4428");
+      }
+      const im = g.getImageData(0, 0, 32, 32), d = im.data, out = new Uint8Array(32 * 32);
+      for (let i = 0; i < 1024; i++) out[i] = d[i * 4 + 3] > 120;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const i = y * 32 + x;
+        if (!out[i] && (out[i - 1] || out[i + 1] || out[i - 32] || out[i + 32])) d.set([5, 3, 4, 255], i * 4);
+      }
+      g.putImageData(im, 0, 0);
+      return c;
+    }
+
+    function buildMonsterSprite(name) {
+      const rows = (ART[name] || ART.skeleton).split("|");
+      const c = document.createElement("canvas"), g = c.getContext("2d"), S = 4;
+      c.width = 14 * S; c.height = (rows.length + 2) * S;
+      const has = (x, y) => rows[y]?.[x] && rows[y][x] !== ".";
+      const px = (x, y, col) => { g.fillStyle = col; g.fillRect((x + 1) * S, (y + 1) * S, S, S); };
+      rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === ".") return;
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { if (!has(x+a, y+b)) px(x+a, y+b, "#050304"); });
+      }));
+      rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === ".") return;
+        px(x, y, PAL[ch] || "#fff");
+        if (!has(x-1, y)) px(x, y, "rgba(255,223,158,.24)");
+        else if (!has(x+1, y)) px(x, y, "rgba(0,0,0,.35)");
+      }));
+      return c;
+    }
+
+    function createCard(srcCanvas, id, title, sizeLabel) {
+      const card = document.createElement("div");
+      card.className = "sprite-card rounded-lg p-3 flex flex-col items-center gap-2";
+
+      const stage = document.createElement("div");
+      stage.className = "checker w-full h-32 rounded flex items-center justify-center p-2";
+
+      const preview = document.createElement("canvas");
+      preview.width = srcCanvas.width;
+      preview.height = srcCanvas.height;
+      preview.getContext("2d").drawImage(srcCanvas, 0, 0);
+      preview.className = "w-24 h-24 object-contain";
+      stage.appendChild(preview);
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "text-sm font-bold text-[#ffdf9e] text-center";
+      nameEl.textContent = title;
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "text-xs text-[#9c8f7d]";
+      metaEl.textContent = sizeLabel;
+
+      const btn = document.createElement("button");
+      btn.className = "w-full mt-1 px-2 py-1.5 rounded text-xs font-bold bg-[#3a2a1e] hover:bg-[#523a27] border border-[#6b522e] text-[#f6e7c8] transition";
+      btn.textContent = "⬇ Stáhnout PNG";
+      btn.onclick = () => {
+        const a = document.createElement("a");
+        a.href = srcCanvas.toDataURL("image/png");
+        a.download = `${id}.png`;
+        a.click();
+      };
+
+      card.append(stage, nameEl, metaEl, btn);
+      return card;
+    }
+
+    window.onload = () => {
+      const hGrid = document.getElementById("heroes-grid");
+      HERO_INFO.forEach(([id, label]) => {
+        hGrid.appendChild(createCard(buildHero32(id), id, label, "32×32 px"));
+      });
+
+      const mGrid = document.getElementById("monsters-grid");
+      MONSTER_INFO.forEach(([id, label]) => {
+        const spr = buildMonsterSprite(id);
+        mGrid.appendChild(createCard(spr, id, label, `${spr.width}×${spr.height} px`));
+      });
+
+      const sGrid = document.getElementById("specials-grid");
+      const specials = [
+        ["adanarth", "Adanarth, temný jezdec (Boss)", pix(ADA, { k:"#0d0a10", h:"#352a44", m:"#5a2230", g:"#7c8094", r:"#e0303a", y:"#ffd65a", s:"#dfe4f2", n:"#6b4428", w:"#d8cfb0" })],
+        ["vyrmathrax", "Vyrmathrax, prastarý drak (Boss)", dragonImg(0, true)],
+        ["drake_proc", "Drak (běžný, mávnutí)", dragonImg(1, false)],
+        ["wolf", "Stínový vlk (Pomocník)", pix(WOLF, { k:"#15111f", d:"#4a4266", h:"#8a7fb8", r:"#ff3b3b", w:"#f2ead8" })],
+        ["wisp", "Bludička (Pomocník)", pix(WISP, { c:"#3fd8c0", w:"#eafff9", k:"#0a2a30" })],
+        ["sword", "Kroužící čepel", pix(SWORD, { w:"#fff", s:"#c3cbdc", m:"#7b849c", y:"#d9a63c", n:"#6b4428" })]
+      ];
+      specials.forEach(([id, label, spr]) => {
+        sGrid.appendChild(createCard(spr, id, label, `${spr.width}×${spr.height} px`));
+      });
+    };
+  </script>
+</body>
+</html>
