@@ -11,7 +11,7 @@ button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečníka, jehož duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečník seká sám. F2: nalezené sprity.</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<p>WASD / šipky nebo drž myš (prst). Válečník seká sám. F2: nalezené sprity. (verze 3)</p><button id="go" disabled>Načítám sprity…</button></div></div>
 <pre id="dbg"></pre>
 <script>
 const REPO="Uhry-91/Kobka_Game", BRANCH="main";
@@ -34,9 +34,9 @@ async function init(){
   for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
   let files=[];
   try{ const j=await (await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`)).json();
-    if(!j.tree) throw new Error(j.message); files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
+    if(!j.tree) throw new Error(j.message); log+="VERZE 3, všechny soubory v repozitáři:\n"+j.tree.filter(t=>t.type==="blob").map(t=>t.path).join("\n")+"\n\n"; files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp|jpe?g|bmp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
   catch(e){ log+="GitHub seznam souborů selhal: "+e.message+"\n"; }
-  log+="Obrázky v repozitáři:\n"+files.join("\n")+"\n";
+  log+="Obrázky pro válečníka:\n"+files.join("\n")+"\n";
   const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
   for(const k in KEYS){ let list=HERO[k];
     if(!list.length){ const hit=files.filter(p=>KEYS[k].test(p)).sort(nat);
