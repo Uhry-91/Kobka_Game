@@ -34,7 +34,7 @@ async function init(){
   for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
   let files=[];
   try{ const j=await (await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`)).json();
-    if(!j.tree) throw new Error(j.message); files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp)$/i.test(p)&&!p.startsWith("assets/")); }
+    if(!j.tree) throw new Error(j.message); files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
   catch(e){ log+="GitHub seznam souborů selhal: "+e.message+"\n"; }
   log+="Obrázky v repozitáři:\n"+files.join("\n")+"\n";
   const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
@@ -42,7 +42,8 @@ async function init(){
     if(!list.length){ const hit=files.filter(p=>KEYS[k].test(p)).sort(nat);
       // jen jedna složka a jeden směr, aby se nemíchaly pohledy
       const key=p=>p.replace(/[_\- ]*\d+(?=\.\w+$)/,"").replace(/\.\w+$/,""), groups={}; hit.forEach(p=>(groups[key(p)]??=[]).push(p));
-      const names=Object.keys(groups); list=groups[names.find(n=>/south|front|down|east|right/i.test(n))||names[0]]||[]; }
+      const names=Object.keys(groups); list=groups[names.find(n=>/south|front|down|east|right/i.test(n))||names[0]]||[];
+      if(!list.length&&k==="idle"&&!files.some(p=>KEYS.walk.test(p))) list=files.filter(p=>!KEYS.attack.test(p)&&/warr?ior|v[aá]le[cč]|knight|hero|ryt/i.test(p)).sort(nat); }
     const imgs=(await Promise.all(list.map(p=>load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(p)}`)))).filter(Boolean);
     if(imgs.length) hero[k]=frames(imgs); log+=`${k}: ${list.join(", ")||"nenalezeno"}\n`; }
   if(!hero.idle&&!hero.walk&&files.length){ const i=await load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(files[0])}`); if(i) hero.idle=frames([i]); }
