@@ -11,7 +11,7 @@ button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 4)</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 5)</p><button id="go" disabled>Načítám sprity…</button></div></div>
 <pre id="dbg"></pre>
 <script>
 const REPO="Uhry-91/Kobka_Game", BRANCH="main";
@@ -23,46 +23,13 @@ let W,H,S; const size=()=>{ W=cv.width=innerWidth; H=cv.height=innerHeight; S=Ma
 const load=src=>new Promise(res=>{ const i=new Image(); i.crossOrigin="anonymous"; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
 const A={}, hero={}; let log="";
 
-// odstraní pozadí (JPEG nemá průhlednost) a najde jednotlivé postavy v obrázku
-function cut(img){
-  const c=document.createElement("canvas"), W0=c.width=img.width, H0=c.height=img.height, x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0);
-  const data=x.getImageData(0,0,W0,H0), d=data.data, q=i=>(d[i*4]>>4)<<8|(d[i*4+1]>>4)<<4|d[i*4+2]>>4;
-  const edge=[]; for(let i=0;i<W0;i++) edge.push(i,(H0-1)*W0+i); for(let j=0;j<H0;j++) edge.push(j*W0,j*W0+W0-1);
-  const clear=edge.filter(i=>d[i*4+3]<20).length>edge.length/2;
-  if(!clear){ const count={}; edge.forEach(i=>count[q(i)]=(count[q(i)]||0)+1);
-    const bg=Object.keys(count).filter(k=>count[k]>edge.length*.03).map(k=>[(k>>8)*16+8,(k>>4&15)*16+8,(k&15)*16+8]);
-    const isBg=i=>bg.some(b=>Math.abs(d[i*4]-b[0])+Math.abs(d[i*4+1]-b[1])+Math.abs(d[i*4+2]-b[2])<60);
-    const seen=new Uint8Array(W0*H0), stack=edge.slice();
-    while(stack.length){ const i=stack.pop(); if(seen[i]) continue; seen[i]=1; if(!isBg(i)) continue; d[i*4+3]=0;
-      const X=i%W0; if(X>0) stack.push(i-1); if(X<W0-1) stack.push(i+1); if(i>=W0) stack.push(i-W0); if(i<W0*(H0-1)) stack.push(i+W0); }
-    x.putImageData(data,0,0); }
-  // pásy neprázdných řádků a v nich sloupců
-  const bands=(len,filled)=>{ const out=[]; let from=-1, gap=0; for(let i=0;i<=len;i++){ if(i<len&&filled(i)){ if(from<0) from=i; gap=0; } else if(from>=0&&(++gap>3||i>=len)){ out.push([from,i-gap+1]); from=-1; gap=0; } } return out; };
-  const on=(X,Y)=>d[(Y*W0+X)*4+3]>40;
-  let boxes=[];
-  bands(H0,Y=>{ let n=0; for(let X=0;X<W0;X++) if(on(X,Y)&&++n>2) return true; return false; }).forEach(([y0,y1])=>{
-    bands(W0,X=>{ let n=0; for(let Y=y0;Y<y1;Y++) if(on(X,Y)&&++n>2) return true; return false; }).forEach(([x0,x1])=>{
-      let a=y1,b=y0; for(let Y=y0;Y<y1;Y++) for(let X=x0;X<x1;X++) if(on(X,Y)){ a=Math.min(a,Y); b=Math.max(b,Y+1); }
-      if(b>a) boxes.push({i:c,x:x0,y:a,w:x1-x0,h:b-a}); }); });
-  const big=Math.max(...boxes.map(r=>r.w*r.h)); boxes=boxes.filter(r=>r.w*r.h>big*.25);
-  const hs=boxes.map(r=>r.h).sort((a,b)=>a-b), ref=hs[hs.length>>1]; boxes.forEach(r=>r.ref=ref);
-  return boxes; }
-
+// sprity válečnice: 6 snímků v pruhu, každý 157×142 px, postava vysoká 124 px
 async function init(){
   for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
-  let files=[];
-  try{ const j=await (await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`)).json();
-    if(!j.tree) throw new Error(j.message); files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp|jpe?g|bmp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
-  catch(e){ log+="GitHub seznam souborů selhal: "+e.message+"\n"; }
-  log+="VERZE 4, obrázky pro válečnici:\n"+files.join("\n")+"\n\n";
-  for(const k in KEYS){ const hit=files.filter(p=>KEYS[k].test(p)); hero[k]={};
-    for(const side of ["left","right"]){ const path=HERO[k][side]||hit.find(p=>p.toLowerCase().includes(side))||(side==="right"&&hit[0]); if(!path) continue;
-      const img=await load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(path)}`); if(!img){ log+=`nelze načíst ${path}\n`; continue; }
-      try{ const f=cut(img); if(f.length){ hero[k][side]=f; log+=`${k} ${side}: ${f.length} snímků (${img.width}×${img.height})\n`; } }catch(e){ log+=`${path}: ${e.message}\n`; } } }
-  const ok=k=>hero[k].left||hero[k].right, base=ok("idle")?hero.idle:hero.walk;
-  if(!ok("walk")) hero.walk=base; if(!ok("attack")) hero.attack=base; hero.idle=base;
-  const found=base.left||base.right;
-  $("dbg").textContent=log; if(!found){ $("dbg").style.display="block"; $("txt").textContent="Sprity válečnice se nepodařilo načíst. Podívej se na výpis vlevo dole."; }
+  for(const k of ["idle","walk","attack"]){ hero[k]={}; for(const side of ["left","right"]){
+      const i=await load(`assets/warrior_${k}_${side}.png`); if(!i){ log+=`CHYBÍ assets/warrior_${k}_${side}.png\n`; continue; }
+      hero[k][side]=Array.from({length:6},(_,n)=>({i,x:n*157,y:0,w:157,h:142,ref:124})); } }
+  $("dbg").textContent="VERZE 5\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
   $("go").disabled=false; $("go").textContent="Probudit se";
 }
 
@@ -83,7 +50,7 @@ function update(dt){
   P.mv=!!(dx||dy); if(P.mv){ const wx=dx/2+dy, wy=dy-dx/2, l=Math.hypot(wx,wy); P.x=Math.max(.6,Math.min(N-.6,P.x+wx/l*3.2*dt)); P.y=Math.max(.6,Math.min(N-.6,P.y+wy/l*3.2*dt)); if(dx) P.face=Math.sign(dx); }
   P.cd-=dt; P.atk-=dt; P.hurt-=dt;
   const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<1.35);
-  if(near.length&&P.cd<=0){ P.cd=.65; P.atk=.35; const t=near[0]; P.face=Math.sign((t.x-t.y)-(P.x-P.y))||1;
+  if(near.length&&P.cd<=0){ P.cd=.65; P.atk=.45; const t=near[0]; P.face=Math.sign((t.x-t.y)-(P.x-P.y))||1;
     near.forEach(e=>{ e.hp-=22; e.hit=.15; const l=Math.hypot(e.x-P.x,e.y-P.y)||1; e.x+=(e.x-P.x)/l*.35; e.y+=(e.y-P.y)/l*.35;
       for(let i=0;i<8;i++) FX.push({x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6}); }); }
   E.forEach(e=>{ const ex=P.x-e.x, ey=P.y-e.y, d=Math.hypot(ex,ey)||1; e.hit-=dt; e.cd-=dt; e.face=Math.sign(ex-ey)||1;
@@ -106,7 +73,7 @@ function draw(){
   const torches=[]; for(let i=2;i<N;i+=4) torches.push(iso(i+.5,0),iso(0,i+.5));
   torches.forEach((p,i)=>tile(A.torch,(T*9+i|0)%4,16,32,p.x-8,p.y-56));
   [...E,P].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(a=>{
-    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.35)*set.length|0):(T*(P.mv?10:5)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
+    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.45)*set.length|0):(T*(P.mv?10:5)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
       if(P.atk>0){ const p=iso(P.x,P.y); g.strokeStyle=`rgba(255,230,170,${P.atk*3})`; g.lineWidth=3; g.beginPath(); g.ellipse(p.x,p.y-12,42,22,0,P.face>0?-1.2:1.9,P.face>0?1.2:4.3); g.stroke(); } }
     else { const im=A[a.type]; actor(a.x,a.y,im&&{i:im,x:((T*7+a.seed|0)%4)*32,y:0,w:32,h:32},a.face,48,a.hit>0); } });
   FX.forEach(f=>{ const p=iso(f.x,f.y); g.fillStyle=f.c; g.fillRect(p.x,p.y-f.z,2,2); });
