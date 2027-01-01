@@ -11,7 +11,7 @@ button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 5)</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 6)</p><button id="go" disabled>Načítám sprity…</button></div></div>
 <pre id="dbg"></pre>
 <script>
 const REPO="Uhry-91/Kobka_Game", BRANCH="main";
@@ -23,13 +23,13 @@ let W,H,S; const size=()=>{ W=cv.width=innerWidth; H=cv.height=innerHeight; S=Ma
 const load=src=>new Promise(res=>{ const i=new Image(); i.crossOrigin="anonymous"; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
 const A={}, hero={}; let log="";
 
-// sprity válečnice: 6 snímků v pruhu, každý 157×142 px, postava vysoká 124 px
+// sprity válečnice: 6 snímků v pruhu, každý 156×141 px, postava vysoká 123 px
 async function init(){
   for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
   for(const k of ["idle","walk","attack"]){ hero[k]={}; for(const side of ["left","right"]){
       const i=await load(`assets/warrior_${k}_${side}.png`); if(!i){ log+=`CHYBÍ assets/warrior_${k}_${side}.png\n`; continue; }
-      hero[k][side]=Array.from({length:6},(_,n)=>({i,x:n*157,y:0,w:157,h:142,ref:124})); } }
-  $("dbg").textContent="VERZE 5\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
+      hero[k][side]=Array.from({length:6},(_,n)=>({i,x:n*156,y:0,w:156,h:141,ref:123})); } }
+  $("dbg").textContent="VERZE 6\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
   $("go").disabled=false; $("go").textContent="Probudit se";
 }
 
@@ -47,7 +47,7 @@ function spawn(){ const side=Math.random()*4|0, q=1+Math.random()*(N-2), type=["
 function update(dt){
   let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   if(mouse){ dx=mouse.x-W/2; dy=mouse.y-H/2; if(Math.hypot(dx,dy)<20) dx=dy=0; }
-  P.mv=!!(dx||dy); if(P.mv){ const wx=dx/2+dy, wy=dy-dx/2, l=Math.hypot(wx,wy); P.x=Math.max(.6,Math.min(N-.6,P.x+wx/l*3.2*dt)); P.y=Math.max(.6,Math.min(N-.6,P.y+wy/l*3.2*dt)); if(dx) P.face=Math.sign(dx); }
+  P.mv=!!(dx||dy); if(P.mv){ const wx=dx/2+dy, wy=dy-dx/2, l=Math.hypot(wx,wy); P.x=Math.max(.6,Math.min(N-.6,P.x+wx/l*2.5*dt)); P.y=Math.max(.6,Math.min(N-.6,P.y+wy/l*2.5*dt)); if(dx) P.face=Math.sign(dx); }
   P.cd-=dt; P.atk-=dt; P.hurt-=dt;
   const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<1.35);
   if(near.length&&P.cd<=0){ P.cd=.65; P.atk=.45; const t=near[0]; P.face=Math.sign((t.x-t.y)-(P.x-P.y))||1;
@@ -73,7 +73,7 @@ function draw(){
   const torches=[]; for(let i=2;i<N;i+=4) torches.push(iso(i+.5,0),iso(0,i+.5));
   torches.forEach((p,i)=>tile(A.torch,(T*9+i|0)%4,16,32,p.x-8,p.y-56));
   [...E,P].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(a=>{
-    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.45)*set.length|0):(T*(P.mv?10:5)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
+    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.45)*set.length|0):(T*(P.mv?6.5:4)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
       if(P.atk>0){ const p=iso(P.x,P.y); g.strokeStyle=`rgba(255,230,170,${P.atk*3})`; g.lineWidth=3; g.beginPath(); g.ellipse(p.x,p.y-12,42,22,0,P.face>0?-1.2:1.9,P.face>0?1.2:4.3); g.stroke(); } }
     else { const im=A[a.type]; actor(a.x,a.y,im&&{i:im,x:((T*7+a.seed|0)%4)*32,y:0,w:32,h:32},a.face,48,a.hit>0); } });
   FX.forEach(f=>{ const p=iso(f.x,f.y); g.fillStyle=f.c; g.fillRect(p.x,p.y-f.z,2,2); });
