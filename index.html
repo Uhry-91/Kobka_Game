@@ -10,45 +10,59 @@ button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #
 #dbg{position:fixed;left:8px;bottom:8px;font:11px monospace;white-space:pre-wrap;color:#9c9;background:#000c;padding:6px;display:none;max-height:60%;overflow:auto}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečníka, jehož duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečník seká sám. F2: nalezené sprity. (verze 3)</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
+<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 4)</p><button id="go" disabled>Načítám sprity…</button></div></div>
 <pre id="dbg"></pre>
 <script>
 const REPO="Uhry-91/Kobka_Game", BRANCH="main";
 // Když automatika vybere špatně, vypiš sem přesné cesty, např. idle:["slozka/idle.png"]
-const HERO={idle:[],walk:[],attack:[]};
+const HERO={idle:{},walk:{},attack:{}};
 const KEYS={idle:/idle|stand|stoj|klid/i,walk:/walk|run|chuze|ch[uů]z|beh|b[eě]h|move/i,attack:/att?ack|utok|[uú]tok|slash|sek|swing/i};
 const cv=document.getElementById("c"), g=cv.getContext("2d"), $=id=>document.getElementById(id);
 let W,H,S; const size=()=>{ W=cv.width=innerWidth; H=cv.height=innerHeight; S=Math.max(1.5,Math.min(3,Math.min(W,H)/300)); g.imageSmoothingEnabled=false; }; onresize=size; size();
 const load=src=>new Promise(res=>{ const i=new Image(); i.crossOrigin="anonymous"; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
 const A={}, hero={}; let log="";
 
-// rozřezání: jeden široký obrázek = pruh čtvercových snímků, víc souborů = snímky po sobě
-function frames(imgs){ let f=[]; imgs.forEach(i=>{ const n=(imgs.length===1&&i.width>=i.height*1.5)?Math.round(i.width/i.height):1, w=i.width/n; for(let k=0;k<n;k++) f.push({i,x:k*w,y:0,w,h:i.height}); });
-  try{ let x0=1e9,y0=1e9,x1=0,y1=0; f.forEach(r=>{ const c=document.createElement("canvas"); c.width=r.w; c.height=r.h; const x=c.getContext("2d"); x.drawImage(r.i,r.x,r.y,r.w,r.h,0,0,r.w,r.h); const d=x.getImageData(0,0,c.width,c.height).data;
-      for(let p=3;p<d.length;p+=4) if(d[p]>20){ const X=(p>>2)%c.width, Y=(p>>2)/c.width|0; x0=Math.min(x0,X); x1=Math.max(x1,X+1); y0=Math.min(y0,Y); y1=Math.max(y1,Y+1); } });
-    if(x1>x0) f=f.map(r=>({i:r.i,x:r.x+x0,y:r.y+y0,w:x1-x0,h:y1-y0})); }catch(e){}
-  return f; }
+// odstraní pozadí (JPEG nemá průhlednost) a najde jednotlivé postavy v obrázku
+function cut(img){
+  const c=document.createElement("canvas"), W0=c.width=img.width, H0=c.height=img.height, x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0);
+  const data=x.getImageData(0,0,W0,H0), d=data.data, q=i=>(d[i*4]>>4)<<8|(d[i*4+1]>>4)<<4|d[i*4+2]>>4;
+  const edge=[]; for(let i=0;i<W0;i++) edge.push(i,(H0-1)*W0+i); for(let j=0;j<H0;j++) edge.push(j*W0,j*W0+W0-1);
+  const clear=edge.filter(i=>d[i*4+3]<20).length>edge.length/2;
+  if(!clear){ const count={}; edge.forEach(i=>count[q(i)]=(count[q(i)]||0)+1);
+    const bg=Object.keys(count).filter(k=>count[k]>edge.length*.03).map(k=>[(k>>8)*16+8,(k>>4&15)*16+8,(k&15)*16+8]);
+    const isBg=i=>bg.some(b=>Math.abs(d[i*4]-b[0])+Math.abs(d[i*4+1]-b[1])+Math.abs(d[i*4+2]-b[2])<60);
+    const seen=new Uint8Array(W0*H0), stack=edge.slice();
+    while(stack.length){ const i=stack.pop(); if(seen[i]) continue; seen[i]=1; if(!isBg(i)) continue; d[i*4+3]=0;
+      const X=i%W0; if(X>0) stack.push(i-1); if(X<W0-1) stack.push(i+1); if(i>=W0) stack.push(i-W0); if(i<W0*(H0-1)) stack.push(i+W0); }
+    x.putImageData(data,0,0); }
+  // pásy neprázdných řádků a v nich sloupců
+  const bands=(len,filled)=>{ const out=[]; let from=-1, gap=0; for(let i=0;i<=len;i++){ if(i<len&&filled(i)){ if(from<0) from=i; gap=0; } else if(from>=0&&(++gap>3||i>=len)){ out.push([from,i-gap+1]); from=-1; gap=0; } } return out; };
+  const on=(X,Y)=>d[(Y*W0+X)*4+3]>40;
+  let boxes=[];
+  bands(H0,Y=>{ let n=0; for(let X=0;X<W0;X++) if(on(X,Y)&&++n>2) return true; return false; }).forEach(([y0,y1])=>{
+    bands(W0,X=>{ let n=0; for(let Y=y0;Y<y1;Y++) if(on(X,Y)&&++n>2) return true; return false; }).forEach(([x0,x1])=>{
+      let a=y1,b=y0; for(let Y=y0;Y<y1;Y++) for(let X=x0;X<x1;X++) if(on(X,Y)){ a=Math.min(a,Y); b=Math.max(b,Y+1); }
+      if(b>a) boxes.push({i:c,x:x0,y:a,w:x1-x0,h:b-a}); }); });
+  const big=Math.max(...boxes.map(r=>r.w*r.h)); boxes=boxes.filter(r=>r.w*r.h>big*.25);
+  const hs=boxes.map(r=>r.h).sort((a,b)=>a-b), ref=hs[hs.length>>1]; boxes.forEach(r=>r.ref=ref);
+  return boxes; }
 
 async function init(){
   for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
   let files=[];
   try{ const j=await (await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`)).json();
-    if(!j.tree) throw new Error(j.message); log+="VERZE 3, všechny soubory v repozitáři:\n"+j.tree.filter(t=>t.type==="blob").map(t=>t.path).join("\n")+"\n\n"; files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp|jpe?g|bmp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
+    if(!j.tree) throw new Error(j.message); files=j.tree.map(t=>t.path).filter(p=>/\.(png|gif|webp|jpe?g|bmp)$/i.test(p)&&!/(^|\/)(skeleton|ghoul|bat|floor|wall|torch)\.png$/i.test(p)); }
   catch(e){ log+="GitHub seznam souborů selhal: "+e.message+"\n"; }
-  log+="Obrázky pro válečníka:\n"+files.join("\n")+"\n";
-  const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
-  for(const k in KEYS){ let list=HERO[k];
-    if(!list.length){ const hit=files.filter(p=>KEYS[k].test(p)).sort(nat);
-      // jen jedna složka a jeden směr, aby se nemíchaly pohledy
-      const key=p=>p.replace(/[_\- ]*\d+(?=\.\w+$)/,"").replace(/\.\w+$/,""), groups={}; hit.forEach(p=>(groups[key(p)]??=[]).push(p));
-      const names=Object.keys(groups); list=groups[names.find(n=>/south|front|down|east|right/i.test(n))||names[0]]||[];
-      if(!list.length&&k==="idle"&&!files.some(p=>KEYS.walk.test(p))) list=files.filter(p=>!KEYS.attack.test(p)&&/warr?ior|v[aá]le[cč]|knight|hero|ryt/i.test(p)).sort(nat); }
-    const imgs=(await Promise.all(list.map(p=>load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(p)}`)))).filter(Boolean);
-    if(imgs.length) hero[k]=frames(imgs); log+=`${k}: ${list.join(", ")||"nenalezeno"}\n`; }
-  if(!hero.idle&&!hero.walk&&files.length){ const i=await load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(files[0])}`); if(i) hero.idle=frames([i]); }
-  hero.idle??=hero.walk; hero.walk??=hero.idle; hero.attack??=hero.idle;
-  $("dbg").textContent=log; if(!hero.idle){ $("dbg").style.display="block"; $("txt").textContent="Sprity válečníka se nepodařilo načíst. Podívej se na výpis vlevo dole."; }
+  log+="VERZE 4, obrázky pro válečnici:\n"+files.join("\n")+"\n\n";
+  for(const k in KEYS){ const hit=files.filter(p=>KEYS[k].test(p)); hero[k]={};
+    for(const side of ["left","right"]){ const path=HERO[k][side]||hit.find(p=>p.toLowerCase().includes(side))||(side==="right"&&hit[0]); if(!path) continue;
+      const img=await load(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encodeURI(path)}`); if(!img){ log+=`nelze načíst ${path}\n`; continue; }
+      try{ const f=cut(img); if(f.length){ hero[k][side]=f; log+=`${k} ${side}: ${f.length} snímků (${img.width}×${img.height})\n`; } }catch(e){ log+=`${path}: ${e.message}\n`; } } }
+  const ok=k=>hero[k].left||hero[k].right, base=ok("idle")?hero.idle:hero.walk;
+  if(!ok("walk")) hero.walk=base; if(!ok("attack")) hero.attack=base; hero.idle=base;
+  const found=base.left||base.right;
+  $("dbg").textContent=log; if(!found){ $("dbg").style.display="block"; $("txt").textContent="Sprity válečnice se nepodařilo načíst. Podívej se na výpis vlevo dole."; }
   $("go").disabled=false; $("go").textContent="Probudit se";
 }
 
@@ -82,7 +96,7 @@ function update(dt){
   if(P.hp<=0){ on=false; $("box").style.display="grid"; $("txt").textContent=`Duše padla ve vlně ${wave}. Poražených: ${kills}.`; $("go").textContent="Vstát znovu"; }
 }
 function actor(x,y,f,face,h,flash){ const p=iso(x,y); g.fillStyle="#0008"; g.beginPath(); g.ellipse(p.x,p.y,13,6,0,0,7); g.fill(); if(!f) return;
-  const k=h/f.h; g.save(); g.translate(p.x,p.y+3); g.scale(face<0?-1:1,1); if(flash) g.filter="brightness(3)"; g.drawImage(f.i,f.x,f.y,f.w,f.h,-f.w*k/2,-f.h*k,f.w*k,f.h*k); g.restore(); }
+  const k=h/(f.ref||f.h); g.save(); g.translate(p.x,p.y+3); g.scale(face<0?-1:1,1); if(flash) g.filter="brightness(3)"; g.drawImage(f.i,f.x,f.y,f.w,f.h,-f.w*k/2,-f.h*k,f.w*k,f.h*k); g.restore(); }
 const tile=(img,k,w,h,x,y)=>img&&g.drawImage(img,k*w,0,w,h,Math.round(x),Math.round(y),w,h);
 function draw(){
   g.setTransform(1,0,0,1,0,0); g.fillStyle="#050308"; g.fillRect(0,0,W,H);
@@ -92,7 +106,7 @@ function draw(){
   const torches=[]; for(let i=2;i<N;i+=4) torches.push(iso(i+.5,0),iso(0,i+.5));
   torches.forEach((p,i)=>tile(A.torch,(T*9+i|0)%4,16,32,p.x-8,p.y-56));
   [...E,P].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(a=>{
-    if(a===P){ const set=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.35)*set.length|0):(T*(P.mv?10:5)|0)%set.length; actor(P.x,P.y,set[i],P.face,52,P.hurt>0); }
+    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.35)*set.length|0):(T*(P.mv?10:5)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
       if(P.atk>0){ const p=iso(P.x,P.y); g.strokeStyle=`rgba(255,230,170,${P.atk*3})`; g.lineWidth=3; g.beginPath(); g.ellipse(p.x,p.y-12,42,22,0,P.face>0?-1.2:1.9,P.face>0?1.2:4.3); g.stroke(); } }
     else { const im=A[a.type]; actor(a.x,a.y,im&&{i:im,x:((T*7+a.seed|0)%4)*32,y:0,w:32,h:32},a.face,48,a.hit>0); } });
   FX.forEach(f=>{ const p=iso(f.x,f.y); g.fillStyle=f.c; g.fillRect(p.x,p.y-f.z,2,2); });
