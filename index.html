@@ -11,7 +11,7 @@ button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 6)</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 7)</p><button id="go" disabled>Načítám sprity…</button></div></div>
 <pre id="dbg"></pre>
 <script>
 const REPO="Uhry-91/Kobka_Game", BRANCH="main";
@@ -24,12 +24,23 @@ const load=src=>new Promise(res=>{ const i=new Image(); i.crossOrigin="anonymous
 const A={}, hero={}; let log="";
 
 // sprity válečnice: 6 snímků v pruhu, každý 156×141 px, postava vysoká 123 px
+const MON={
+  skeleton:{px:28,py:61,walk:[125,125,125,125,125,125],atk:[150,200,80,100,150,120],hit:.35,reach:1.05},
+  ghoul:{px:20,py:61,walk:[125,125,125,125,125,125],atk:[100,150,70,80,130,100],hit:.25,reach:1},
+  bat:{px:32,py:36,walk:[80,80,90,80,80,90],atk:[90,130,70,80,100,100],hit:.22,reach:.9}};
+const total=d=>d.reduce((a,b)=>a+b,0)/1000;
+function frameAt(d,t){ let ms=t*1000; for(let i=0;i<d.length;i++){ if((ms-=d[i])<0) return i; } return d.length-1; }
+function monster(a){ const m=MON[a.type], atk=a.at!=null, img=A[a.type+(atk?"_attack":"_walk")], p=iso(a.x,a.y), k=.9;
+  g.fillStyle="#0008"; g.beginPath(); g.ellipse(p.x,p.y,14,6,0,0,7); g.fill(); if(!img) return;
+  const n=atk?frameAt(m.atk,a.at):frameAt(m.walk,(T+a.seed)%total(m.walk));
+  g.save(); g.translate(p.x,p.y-(a.type==="bat"?30:-2)); g.scale(a.face<0?-k:k,k); if(a.hit>0) g.filter="brightness(2.5)";
+  g.drawImage(img,n*64,0,64,64,-m.px,-m.py,64,64); g.restore(); }
 async function init(){
-  for(const n of ["skeleton","ghoul","bat","floor","wall","torch"]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
+  for(const n of ["floor","wall","torch",...Object.keys(MON).flatMap(m=>[m+"_walk",m+"_attack"])]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
   for(const k of ["idle","walk","attack"]){ hero[k]={}; for(const side of ["left","right"]){
       const i=await load(`assets/warrior_${k}_${side}.png`); if(!i){ log+=`CHYBÍ assets/warrior_${k}_${side}.png\n`; continue; }
       hero[k][side]=Array.from({length:6},(_,n)=>({i,x:n*156,y:0,w:156,h:141,ref:123})); } }
-  $("dbg").textContent="VERZE 6\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
+  $("dbg").textContent="VERZE 7\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
   $("go").disabled=false; $("go").textContent="Probudit se";
 }
 
@@ -53,8 +64,10 @@ function update(dt){
   if(near.length&&P.cd<=0){ P.cd=.65; P.atk=.45; const t=near[0]; P.face=Math.sign((t.x-t.y)-(P.x-P.y))||1;
     near.forEach(e=>{ e.hp-=22; e.hit=.15; const l=Math.hypot(e.x-P.x,e.y-P.y)||1; e.x+=(e.x-P.x)/l*.35; e.y+=(e.y-P.y)/l*.35;
       for(let i=0;i<8;i++) FX.push({x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6}); }); }
-  E.forEach(e=>{ const ex=P.x-e.x, ey=P.y-e.y, d=Math.hypot(ex,ey)||1; e.hit-=dt; e.cd-=dt; e.face=Math.sign(ex-ey)||1;
-    if(d>.8){ e.x+=ex/d*e.spd*dt; e.y+=ey/d*e.spd*dt; } else if(e.cd<=0){ e.cd=1.1; P.hp-=e.dmg; P.hurt=.25; }
+  E.forEach(e=>{ const m=MON[e.type], ex=P.x-e.x, ey=P.y-e.y, d=Math.hypot(ex,ey)||1; e.hit-=dt; e.cd-=dt;
+    if(e.at!=null){ e.at+=dt; if(!e.done&&e.at>=m.hit){ e.done=true; if(d<=m.reach+.4){ P.hp-=e.dmg; P.hurt=.25; } }
+      if(e.at>=total(m.atk)){ e.at=null; e.cd=.6; } }
+    else { e.face=Math.sign(ex-ey)||1; if(d>m.reach){ e.x+=ex/d*e.spd*dt; e.y+=ey/d*e.spd*dt; } else if(e.cd<=0){ e.at=0; e.done=false; } }
     E.forEach(o=>{ const a=e.x-o.x, b=e.y-o.y, q=Math.hypot(a,b); if(o!==e&&q<.6&&q>0){ e.x+=a/q*dt; e.y+=b/q*dt; } }); });
   const n=E.length; E=E.filter(e=>e.hp>0); kills+=n-E.length;
   FX.forEach(f=>{ f.t-=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.z=Math.max(0,f.z+f.vz*dt); f.vz-=300*dt; }); FX=FX.filter(f=>f.t>0);
@@ -75,7 +88,7 @@ function draw(){
   [...E,P].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(a=>{
     if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.45)*set.length|0):(T*(P.mv?6.5:4)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
       if(P.atk>0){ const p=iso(P.x,P.y); g.strokeStyle=`rgba(255,230,170,${P.atk*3})`; g.lineWidth=3; g.beginPath(); g.ellipse(p.x,p.y-12,42,22,0,P.face>0?-1.2:1.9,P.face>0?1.2:4.3); g.stroke(); } }
-    else { const im=A[a.type]; actor(a.x,a.y,im&&{i:im,x:((T*7+a.seed|0)%4)*32,y:0,w:32,h:32},a.face,48,a.hit>0); } });
+    else monster(a); });
   FX.forEach(f=>{ const p=iso(f.x,f.y); g.fillStyle=f.c; g.fillRect(p.x,p.y-f.z,2,2); });
   g.globalCompositeOperation="lighter";
   torches.forEach((p,i)=>{ [40,26,14].forEach(r=>{ g.fillStyle="rgba(255,110,30,.07)"; g.beginPath(); g.arc(p.x,p.y-42,r+Math.sin(T*8+i)*2,0,7); g.fill(); }); });
