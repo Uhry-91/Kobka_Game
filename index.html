@@ -4,6 +4,14 @@
 <style>
 :root{color-scheme:dark}html,body{margin:0;height:100%;background:#08070b;overflow:hidden;font-family:Georgia,serif;color:#e6d6ae;touch-action:none}canvas{display:block;image-rendering:pixelated;width:100%;height:100%}#box{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;background:rgba(3,2,6,.78)}#panel{width:min(440px,calc(100vw - 40px));padding:22px;border:1px solid #524148;box-shadow:0 12px 50px #000b;background:linear-gradient(145deg,#241a22f0,#100c12f5)}h1{color:#d8b27f;margin:0 0 6px;font-size:clamp(36px,8vw,60px);font-weight:normal;letter-spacing:-.04em}p{line-height:1.55;margin:10px 0;color:#d7c8b6}label{display:block;text-align:left;font:12px system-ui;color:#b9a998;margin:0 0 5px}select,button{box-sizing:border-box;font:14px Georgia;color:#f5ddbd;background:#2c242b;border:1px solid #665159;padding:10px;cursor:pointer;width:100%}button{font-weight:bold;font-size:17px;background:#752b29;border-color:#946359;margin-top:12px}button:hover:not(:disabled){background:#913b33}button:disabled{opacity:.55;cursor:default}.choose{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin:17px 0}.help{font:12px/1.5 system-ui;color:#b9a998}#dbg{position:fixed;left:8px;bottom:8px;font:11px monospace;white-space:pre-wrap;color:#9c9;background:#000d;padding:8px;display:none;max-height:60%;max-width:90vw;overflow:auto}#guard{position:fixed;bottom:20px;right:18px;width:auto;display:none;touch-action:none;padding:14px 18px;font-size:14px}@media(pointer:coarse){#guard.show{display:block}}
 [hidden]{display:none!important} canvas:focus{outline:none}
+#mapHud{position:fixed;top:66px;right:14px;width:132px;padding:7px;box-sizing:border-box;background:#191217ed;border:1px solid #665043;box-shadow:0 4px 14px #0007;z-index:2;pointer-events:none}
+#mapHud #roomName{font:12px Georgia;text-align:center;color:#e5c398;margin:2px 0 6px}
+#minimap{width:116px;height:116px;image-rendering:pixelated}
+#dashState{font:10px system-ui;color:#bba58c;text-align:center;margin-top:5px}
+#dashButton{display:none;position:fixed;bottom:20px;right:94px;width:auto;padding:12px 16px;font-size:13px;touch-action:none}
+@media(pointer:coarse){#dashButton:not([hidden]){display:block}}
+@media(max-width:600px){#mapHud{top:54px;right:8px;width:101px}#minimap{width:85px;height:85px}#mapHud #roomName{font-size:11px}#dashButton{bottom:8px;right:80px}}
+
 #panel{border-color:#6f5442;background:linear-gradient(145deg,#241a20f4,#100c12f8);padding:24px;box-shadow:0 12px 50px #000b}
 #record{font:12px system-ui;color:#bfa481;margin:10px 0 0}
 #hud{position:fixed;top:14px;left:14px;width:232px;box-sizing:border-box;padding:13px 15px;border:1px solid #665043;background:linear-gradient(135deg,#21191fe8,#100a12ed);box-shadow:0 4px 18px #0009;pointer-events:none;color:#ebd5b5;font:12px system-ui}
@@ -22,7 +30,7 @@
 <body><canvas id="c" aria-label="Kobka: Čistá duše" tabindex="0"></canvas>
 <div id="box"><div id="panel"><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
 <div class="choose"><div><label for="gender">Postava</label><select id="gender"><option value="female">Žena</option><option value="male">Muž</option></select></div><div><label for="weapon">Výzbroj</label><select id="weapon"><option value="sword_shield">Meč + štít</option><option value="onehand_axe_shield">Sekera + štít</option><option value="twohand_sword">Obouruční meč</option><option value="twohand_axe">Obouruční sekera</option></select></div></div>
-<p class="help">WASD / šipky nebo drž myš. Automatický útok · Mezerník: štít · Esc: pauza · F2: diagnostika.</p><button id="go" disabled>Načítám sprity…</button><p id="record"></p></div></div>
+<p class="help">WASD / šipky nebo drž myš. Automatický útok · Mezerník: štít · Shift: úskok · Esc: pauza · F2: diagnostika.</p><button id="go" disabled>Načítám sprity…</button><p id="record"></p></div></div>
 <div id="hud" hidden aria-label="Stav postavy">
   <div class="hudHead"><strong id="levelText">Úroveň 1</strong><span id="waveText">Vlna 1</span></div>
   <div class="barHead"><span>Život</span><strong id="hpText">100 / 100</strong></div><div class="meter"><div id="hpBar"></div></div>
@@ -31,12 +39,14 @@
   <div id="enemiesText">10 nepřátel</div>
 </div>
 <button id="topPause" class="corner" hidden aria-label="Pozastavit hru">Ⅱ</button>
+<section id="mapHud" hidden aria-label="Mapa kobky"><div id="roomName">Hrobka</div><canvas id="minimap" width="120" height="120" aria-label="Minimapa kobky"></canvas><div id="dashState">Úskok připraven</div></section>
+<button id="dashButton" hidden aria-label="Úskok">Úskok</button>
 <div id="lootToast" role="status"></div>
 <section id="camp" hidden aria-label="Odměny mezi vlnami"><div><h2 id="campTitle"></h2><p id="campDesc"></p></div>
 <div class="shop">
-<button id="buy_heal" class="shopCard"><strong>Lektvar</strong><span>+35 života</span><span class="price">10 zl.</span></button>
-<button id="buy_sharpen" class="shopCard"><strong>Brousek</strong><span>+10 % poškození</span><span class="price">18 zl.</span></button>
-<button id="buy_talisman" class="shopCard"><strong>Amulet</strong><span>+10 max. života</span><span class="price">20 zl.</span></button>
+<button id="buy_heal" class="shopCard"><strong>Lektvar</strong><span>+28 života</span><span class="price">10 zl.</span></button>
+<button id="buy_sharpen" class="shopCard"><strong>Brousek</strong><span>+6 % poškození</span><span class="price">18 zl.</span></button>
+<button id="buy_talisman" class="shopCard"><strong>Amulet</strong><span>+8 max. života</span><span class="price">20 zl.</span></button>
 </div><button id="nextWave">Další vlna  ↵</button></section>
 <div id="levelModal" class="overlay" hidden><div class="modalPanel"><p class="eyebrow">Posílení duše</p><h2 id="levelTitle">Úroveň 2</h2><p id="levelHint">Vyber si odměnu.</p><div id="choices" class="choiceGrid"></div></div></div>
 <div id="pauseModal" class="overlay" hidden><div class="modalPanel narrow"><h2>Pozastaveno</h2><dl class="stats"><dt>Poškození</dt><dd id="statDamage"></dd><dt>Délka útoku</dt><dd id="statAttack"></dd><dt>Redukce škod</dt><dd id="statArmor"></dd><dt>Rychlost pohybu</dt><dd id="statSpeed"></dd><dt>Dosah</dt><dd id="statReach"></dd><dt>Život za zabití</dt><dd id="statLeech"></dd></dl><button id="resume">Pokračovat</button><button id="quit" class="secondary">Vrátit se do menu</button></div></div>
@@ -48,9 +58,11 @@
 const D=KOBKA_DATA, $=id=>document.getElementById(id), cv=$("c"), g=cv.getContext("2d",{alpha:false});
 let W,H,S;function size(){W=cv.width=innerWidth;H=cv.height=innerHeight; S=Math.max(1.35,Math.min(3,Math.min(W,H)/300));g.imageSmoothingEnabled=false}
 window.addEventListener("resize",size);size();
+const LOOT_SHEET="assets/kobka_v10/loot.png";
+const LANTERN={"male":{"onehand_axe_shield":{"attack":[[26,43],[24,41],[22,41],[20,43],[19,44],[25,41]],"block":[[27,39],[25,40],[24,43],[24,45],[25,43],[25,41]],"idle":[[29,40],[27,39],[27,40],[28,39],[28,39],[28,39]],"walk":[[27,40],[30,40],[31,39],[32,41],[26,41],[26,42]]},"sword_shield":{"attack":[[26,42],[24,41],[22,41],[21,42],[20,44],[25,42]],"block":[[26,40],[25,40],[23,42],[25,45],[24,41],[27,40]],"idle":[[28,40],[29,39],[29,39],[29,39],[28,40],[27,40]],"walk":[[27,41],[30,40],[31,40],[33,40],[27,42],[26,43]]},"twohand_axe":{"attack":[[26,44],[28,42],[20,42],[20,45],[19,44],[27,45]],"idle":[[28,44],[27,44],[27,44],[28,44],[27,44],[27,44]],"walk":[[28,46],[24,42],[28,44],[28,45],[24,44],[25,43]]},"twohand_sword":{"attack":[[28,46],[28,42],[22,43],[23,45],[24,44],[27,42]],"idle":[[31,41],[31,41],[32,41],[32,41],[32,41],[31,41]],"walk":[[31,41],[30,40],[32,41],[31,40],[32,40],[32,41]]}},"female":{"onehand_axe_shield":{"attack":[[28,43],[25,38],[25,39],[22,44],[26,42],[28,39]],"block":[[30,40],[26,41],[25,44],[24,45],[28,42],[29,40]],"idle":[[31,39],[31,39],[30,38],[31,41],[30,40],[32,40]],"walk":[[31,40],[31,40],[31,39],[31,39],[33,39],[33,40]]},"sword_shield":{"attack":[[25,45],[26,38],[26,39],[24,45],[32,40],[30,40]],"block":[[30,40],[27,40],[26,44],[25,45],[28,42],[32,40]],"idle":[[32,39],[31,39],[32,39],[32,40],[33,40],[32,39]],"walk":[[33,40],[32,40],[32,40],[33,39],[33,39],[34,40]]},"twohand_axe":{"attack":[[24,45],[26,40],[25,41],[22,42],[21,44],[26,46]],"idle":[[28,44],[27,44],[26,43],[27,42],[28,44],[27,44]],"walk":[[27,42],[26,43],[27,42],[25,43],[24,42],[25,42]]},"twohand_sword":{"attack":[[25,42],[30,40],[25,41],[25,45],[25,42],[26,42]],"idle":[[27,40],[27,41],[27,39],[27,39],[25,41],[26,41]],"walk":[[27,41],[27,39],[27,40],[29,41],[29,43],[28,40]]}}};
 const A={}, keys={}, te=(d)=>d.reduce((a,b)=>a+b,0)/1000;
 let log="",ready=false;
-const N=16,TILE=64,iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
+const N=30,TILE=64,iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
 let P=null,E=[],FX=[],wave=0,kills=0,spawnT=1,left=0,on=false,mouse=null,T=0,guardTouch=false,flow=[],flowT=0;
 const originalStory=$("txt").textContent;
 const weaponStats={sword_shield:{dmg:22,reach:1.35},onehand_axe_shield:{dmg:25,reach:1.35},twohand_sword:{dmg:29,reach:1.5},twohand_axe:{dmg:34,reach:1.5}};
@@ -59,48 +71,95 @@ const playerSet=()=>D.players[P?P.gender:$("gender").value][P?P.weapon:$("weapon
 const load=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 function gather(v,paths){if(typeof v==="string"&&v.endsWith(".png"))paths.add(v);else if(v&&typeof v==="object")Object.values(v).forEach(x=>gather(x,paths))}
 async function init(){
- const paths=new Set();gather(D,paths);
+ const paths=new Set([LOOT_SHEET]);gather(D,paths);
  await Promise.all([...paths].map(async src=>{const img=await load(src);if(img)A[src]=img;else log+="CHYBÍ "+src+"\n"}));
- $("dbg").textContent="KOBKA – VERZE 9\nNačteno "+Object.keys(A).length+"/"+paths.size+" obrázků\n"+log;
+ $("dbg").textContent="KOBKA – VERZE 10\nNačteno "+Object.keys(A).length+"/"+paths.size+" obrázků\n"+log;
  if(log){$("dbg").style.display="block";$("txt").textContent="Některá grafika chybí. Zkontroluj, zda je obsah ZIPu nahraný do správné složky."; $("go").textContent="Chybí soubory";return}
  ready=true;$("go").disabled=false;$("go").textContent="Probudit se";$("record").textContent=best.wave?"Rekord: vlna "+best.wave+" • "+best.kills+" padlých":"";draw();
 }
 function frameAt(d,t){let ms=Math.max(0,t*1000);for(let i=0;i<d.length;i++){if((ms-=d[i])<0)return i}return d.length-1}
 function frameSheet(sheet,frame,w,h,dx,dy){if(A[sheet])g.drawImage(A[sheet],frame*w,0,w,h,Math.round(dx),Math.round(dy),w,h)}
-function heroSheet(info,side,t,p,px,py,flash=false){const f=frameAt(info.frames,t);g.save();if(flash)g.filter="brightness(2.5)";frameSheet(info.sheets[side],f,64,64,p.x-px,p.y-py);g.restore()}
+function heroSheet(info,side,t,p,px,py,flash=false){const f=frameAt(info.frames,t);g.save();if(flash)g.filter="brightness(1.3)";frameSheet(info.sheets[side],f,64,64,p.x-px,p.y-py);g.restore()}
 function atlasDraw(group,name,x,y){
  const a=D.tiles[group][name],img=A[a.sheet];if(!img)return;const [sx,sy,w,h]=a.rect,[px,py]=a.pivot,p=iso(x,y),dx=Math.round(p.x-px),dy=Math.round(p.y-py);
  if(a.mirror){g.save();g.translate(dx+w,dy);g.scale(-1,1);g.drawImage(img,sx,sy,w,h,0,0,w,h);g.restore()}
  else g.drawImage(img,sx,sy,w,h,dx,dy,w,h);
 }
-const floorNames=Object.keys(D.tiles.floor),floorMap=Array.from({length:N},(_,x)=>Array.from({length:N},(_,y)=>{
- const r=(x*73+y*107+x*y*19)%37; return floorNames[r<23?(x*7+y*13)%4:r<30?4+(x+y)%4:r<35?8+(x*y)%4:12+(x+y)%4];
+// Four connected chambers with a loop of three-tile-wide corridors.
+const floorNames=Object.keys(D.tiles.floor),ground=new Set(),objects=[],decals=[],torches=[],blocked=new Set();
+const ROOMS=[
+ {name:'Hrobka',x:1,y:1,w:12,h:12,theme:0},
+ {name:'Pohřební síň',x:17,y:1,w:12,h:12,theme:1},
+ {name:'Zbrojnice',x:1,y:17,w:12,h:12,theme:2},
+ {name:'Opuštěná svatyně',x:17,y:17,w:12,h:12,theme:3}
+];
+const CORRIDORS=[[13,5,4,3],[5,13,3,4],[22,13,3,4],[13,22,4,3]];
+function key(x,y){return x+','+y}
+function fillRoom(x,y,w,h){for(let a=x;a<x+w;a++)for(let b=y;b<y+h;b++)ground.add(key(a,b))}
+ROOMS.forEach(r=>fillRoom(r.x,r.y,r.w,r.h));CORRIDORS.forEach(r=>fillRoom(...r));
+function roomAt(x,y){return ROOMS.find(r=>x>=r.x-.5&&x<r.x+r.w-.5&&y>=r.y-.5&&y<r.y+r.h-.5)||{name:'Kamenná chodba',theme:0}}
+const floorMap=Array.from({length:N},(_,x)=>Array.from({length:N},(_,y)=>{
+ if(!ground.has(key(x,y)))return null;const t=roomAt(x,y).theme,k=(x*73+y*107+x*y*19)%37;
+ let base=t===0?(k<23?0:k<30?4:k<35?8:12):t===1?(k<15?0:k<28?4:k<34?8:12):t===2?(k<18?0:k<28?12:k<34?4:8):(k<10?0:k<23?8:k<31?4:12);
+ return floorNames[base+(x*7+y*13)%4];
 }));
-const objects=[],decals=[],torches=[],blocked=new Set();
-function object(x,y,group,name){objects.push({x,y,group,name});if(x>=0&&y>=0&&x<N&&y<N&&!D.tiles[group][name].walkable)blocked.add(x+','+y)}
 const wallNames=Object.keys(D.tiles.walls).filter(a=>a.startsWith('walls/'));
 const lowNames=Object.keys(D.tiles.walls).filter(a=>a.startsWith('low_walls/'));
-for(let i=-1;i<=N;i++){
- if(i===-1){object(-1,-1,'walls',wallNames[0]);continue}
- if(i===N){object(N,-1,'walls',wallNames[1]);object(-1,N,'walls',wallNames[1]);continue}
- if(i===7)object(i,-1,'architecture','door_closed_b');else if(i===11)object(i,-1,'architecture','barred_window_b');else object(i,-1,'walls',wallNames[(i*5)%wallNames.length]);
- if(i===5)object(-1,i,'architecture','iron_gate_a');else object(-1,i,'walls',wallNames[(i*7+1)%wallNames.length]);
- if(i<5||i>10)object(i,N,'walls',lowNames[i%lowNames.length]);
- if(i<5||i>10)object(N,i,'walls',lowNames[(i+2)%lowNames.length]);
-}
-for(const [x,y,a] of [[3,3,'gothic_pillar_a'],[12,3,'gothic_pillar_a'],[3,12,'gothic_pillar_a'],[12,12,'gothic_pillar_a'],[2,7,'ruined_wall_a'],[13,8,'broken_pedestal_a']])object(x,y,'architecture',a);
-for(const [x,y,a] of [[1,2,'crates'],[2,2,'barrel'],[14,2,'chest_closed'],[1,10,'sarcophagus'],[1,11,'sarcophagus'],[14,11,'sacks_pottery'],[12,1,'book_table'],[11,1,'stool'],[14,6,'brazier_unlit'],[5,3,'bones'],[10,12,'rubble'],[5,13,'bones'],[5,1,'chain_rack']])object(x,y,'props',a);
-for(const [x,y,a] of [[5,5,'ritual_circle'],[7,1,'torn_rug'],[8,1,'torn_rug'],[3,8,'rust_stain'],[7,4,'drain_grate'],[9,11,'puddle'],[11,7,'ash_patch'],[1,5,'moss_patch'],[13,10,'cracks'],[7,12,'cracks'],[10,4,'puddle']])decals.push({x,y,a});
+function object(x,y,group,name){objects.push({x,y,group,name});if(ground.has(key(x,y))&&!D.tiles[group][name].walkable)blocked.add(key(x,y))}
 function addTorch(x,y,side,ox,oy){torches.push({x,y,side,ox,oy})}
-for(let i=2;i<N;i+=4){addTorch(i,-1,'b',-10,-36);if(i!==5)addTorch(-1,i,'a',12,-35)}
-addTorch(3,3,'a',3,-37);addTorch(12,3,'b',-4,-35);addTorch(3,12,'a',3,-37);addTorch(12,12,'b',-4,-35);
-function torchPos(t){let p=iso(t.x,t.y),a=D.torches[t.side];return {x:p.x+t.ox-a.mount[0],y:p.y+t.oy-a.mount[1],a}}
-function isBlocked(x,y){return x<0||y<0||x>=N||y>=N||blocked.has(x+','+y)}
-function free(x,y,fly=false){
- const r=.20;if(x<-.5+r||y<-.5+r||x>N-.5-r||y>N-.5-r)return false;
- if(fly)return true;
- for(const a of [-r,r])for(const b of [-r,r])if(isBlocked(Math.round(x+a),Math.round(y+b)))return false;return true
+for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+ if(ground.has(key(x,y)))continue;
+ const left=ground.has(key(x+1,y)),top=ground.has(key(x,y+1)),right=ground.has(key(x-1,y)),bottom=ground.has(key(x,y-1));
+ const nearCorner=ground.has(key(x+1,y+1))||ground.has(key(x-1,y-1));
+ if(!(left||top||right||bottom||nearCorner))continue;
+ const high=left||top||ground.has(key(x+1,y+1)),names=high?wallNames:lowNames;
+ object(x,y,'walls',names[(x*13+y*7)%names.length]);
+ if(high&&(left||top)&&(x+y*3)%9===0)addTorch(x,y,left?'a':'b',left?12:-10,-34);
 }
+// Gates and openings are visual overlays on walkable corridor cells; no doorway trap.
+for(const [x,y,a] of [[13,6,'arch_open_b'],[16,6,'arch_open_a'],[6,13,'arch_open_a'],[6,16,'arch_open_b'],[23,13,'arch_open_a'],[23,16,'arch_open_b'],[13,23,'arch_open_b'],[16,23,'arch_open_a']])object(x,y,'architecture',a);
+// Chamber-specific dressing; clear middle paths, loops and gateways.
+const plans=[
+ {arch:[[3,3,'gothic_pillar_a'],[10,3,'gothic_pillar_a'],[3,10,'gothic_pillar_a'],[10,10,'gothic_pillar_a']],
+ props:[[2,2,'crates'],[3,2,'barrel'],[11,2,'chest_closed'],[2,8,'sarcophagus'],[2,9,'sarcophagus'],[11,10,'sacks_pottery'],[5,2,'book_table'],[6,2,'stool'],[11,7,'brazier_unlit'],[5,4,'bones'],[9,11,'rubble']],
+ decal:[[5,5,'ritual_circle'],[7,2,'torn_rug'],[8,2,'torn_rug'],[4,8,'rust_stain'],[7,4,'drain_grate'],[9,9,'puddle'],[11,9,'ash_patch']]},
+ {arch:[[3,3,'gothic_pillar_a'],[10,3,'gothic_pillar_a'],[3,10,'gothic_pillar_a'],[10,10,'gothic_pillar_a'],[6,4,'broken_pedestal_a']],
+ props:[[2,4,'sarcophagus'],[2,7,'sarcophagus'],[10,6,'sarcophagus'],[11,8,'sarcophagus'],[5,2,'chest_closed'],[8,2,'brazier_unlit'],[6,9,'bones'],[8,11,'bones'],[11,2,'chain_rack']],
+ decal:[[5,5,'torn_rug'],[6,5,'torn_rug'],[7,5,'torn_rug'],[4,8,'rust_stain'],[9,4,'ash_patch'],[7,10,'puddle']]},
+ {arch:[[3,3,'gothic_pillar_a'],[10,3,'gothic_pillar_a'],[3,10,'ruined_wall_a'],[10,10,'gothic_pillar_a']],
+ props:[[2,2,'crates'],[3,2,'crates'],[4,2,'barrel'],[11,3,'barrel'],[11,7,'chain_rack'],[2,8,'sacks_pottery'],[4,10,'book_table'],[5,10,'stool'],[10,7,'chest_closed'],[11,10,'brazier_unlit'],[8,9,'rubble']],
+ decal:[[6,5,'drain_grate'],[4,7,'rust_stain'],[4,8,'ash_patch'],[9,2,'cracks'],[7,11,'puddle']]},
+ {arch:[[3,3,'gothic_pillar_a'],[10,3,'gothic_pillar_a'],[3,10,'gothic_pillar_a'],[10,10,'gothic_pillar_a'],[6,3,'broken_pedestal_a']],
+ props:[[2,6,'brazier_unlit'],[11,6,'brazier_unlit'],[5,2,'book_table'],[7,2,'sarcophagus'],[2,10,'rubble'],[11,10,'rubble'],[8,9,'bones']],
+ decal:[[6,6,'ritual_circle'],[5,6,'torn_rug'],[7,6,'torn_rug'],[6,8,'torn_rug'],[4,8,'moss_patch'],[9,8,'puddle'],[8,3,'cracks']]}
+];
+for(let i=0;i<ROOMS.length;i++){
+ const r=ROOMS[i],a=plans[i],ox=r.x-1,oy=r.y-1;
+ for(const [x,y,k] of a.arch){object(x+ox,y+oy,'architecture',k);if(k==='gothic_pillar_a')addTorch(x+ox,y+oy,(x+y)%2?'a':'b',2,-37)}
+ for(const [x,y,k] of a.props)object(x+ox,y+oy,'props',k);
+ for(const [x,y,k] of a.decal)decals.push({x:x+ox,y:y+oy,a:k});
+}
+for(const [x,y] of [[13,5],[16,7],[5,13],[7,16],[22,13],[24,16],[13,22],[16,24]])addTorch(x,y,'a',1,-27);
+const walkCells=[...ground].map(k=>k.split(',').map(Number)).filter(([x,y])=>!blocked.has(key(x,y)));
+function torchPos(t){let p=iso(t.x,t.y),a=D.torches[t.side];return {x:p.x+t.ox-a.mount[0],y:p.y+t.oy-a.mount[1],a}}
+function isBlocked(x,y){return !ground.has(key(x,y))||blocked.has(key(x,y))}
+function free(x,y,fly=false){
+ const r=.20;
+ for(const a of [-r,r])for(const b of [-r,r]){
+  const k=key(Math.round(x+a),Math.round(y+b));
+  if(!ground.has(k)||(!fly&&blocked.has(k)))return false;
+ }
+ return true
+}
+function drawMap(){
+ const c=$('minimap'),m=c.getContext('2d');const u=4;
+ m.clearRect(0,0,c.width,c.height);m.fillStyle='#100c13';m.fillRect(0,0,c.width,c.height);
+ for(const k of ground){const [x,y]=k.split(',').map(Number);m.fillStyle=blocked.has(k)?'#3f363f':'#74656a';m.fillRect(x*u,y*u,u-1,u-1)}
+ for(const d of drops){m.fillStyle=d.kind==='gold'?'#d9aa58':'#c75154';m.fillRect(Math.round(d.x*u),Math.round(d.y*u),2,2)}
+ for(const e of E){m.fillStyle=e.elite?'#b66dda':'#aa4a49';m.fillRect(Math.round(e.x*u),Math.round(e.y*u),3,3)}
+ if(P){m.fillStyle='#f0dbab';m.fillRect(Math.round(P.x*u)-1,Math.round(P.y*u)-1,4,4)}
+}
+
 function move(a,dx,dy,fly=false){
  const oldx=a.x,oldy=a.y;if(free(a.x+dx,a.y+dy,fly)){a.x+=dx;a.y+=dy}
  else{if(free(a.x+dx,a.y,fly))a.x+=dx;if(free(a.x,a.y+dy,fly))a.y+=dy}
@@ -112,9 +171,9 @@ function updateFlow(){
  flow=Array.from({length:N},()=>Array(N).fill(Infinity));const x=Math.round(P.x),y=Math.round(P.y);
  if(isBlocked(x,y))return;flow[x][y]=0;const q=[[x,y]];for(let i=0;i<q.length;i++){const [a,b]=q[i];for(const [dx,dy] of dirs){const u=a+dx,v=b+dy;if(!isBlocked(u,v)&&flow[u][v]===Infinity){flow[u][v]=flow[a][b]+1;q.push([u,v])}}}
 }
-function enemyTarget(e){if(e.type==='bat'||lineFree(e,P))return P;
+function enemyTarget(e){if(lineFree(e,P,e.type==='bat'))return P;
  const x=Math.round(e.x),y=Math.round(e.y);let target={x,y},best=flow[x]?.[y]??Infinity;
- for(const [dx,dy] of dirs){const a=x+dx,b=y+dy,v=flow[a]?.[b]??Infinity;if(v<best){best=v;target={x:a,y:b}}}
+ for(const [dx,dy] of dirs){const a=x+dx,b=y+dy,v=flow[a]?.[b]??Infinity;if(v<best&&free(a,b,e.type==='bat')){best=v;target={x:a,y:b}}}
  return target;
 }
 // Roguelike progression, loot and between-wave camp. All state is per run;
@@ -122,37 +181,37 @@ function enemyTarget(e){if(e.type==='bat'||lineFree(e,P))return P;
 let drops=[],rest=false,paused=false,pendingLevels=0,levelChoices=[],shopBought={},elitePending=false,lastEliteWave=0;
 let hudTick=0,toastUntil=0,stageTime=0;
 const UPGRADES=[
- {id:'power',name:'Ocelová vůle',kind:'Síla',desc:'+18 % základního poškození',cap:6,apply:p=>p.power+=.18},
- {id:'vitality',name:'Železné srdce',kind:'Vitalita',desc:'+20 maximum života a +20 života',cap:5,apply:p=>{p.maxHp+=20;p.hp=Math.min(p.maxHp,p.hp+20)}},
- {id:'haste',name:'Neklidná čepel',kind:'Rychlost útoku',desc:'+12 % rychlosti animace a útoku',cap:5,apply:p=>p.haste+=.12},
+ {id:'power',name:'Ocelová vůle',kind:'Síla',desc:'+16 % základního poškození (strop 220 %)',cap:5,apply:p=>p.power=Math.min(2.2,p.power+.16)},
+ {id:'vitality',name:'Železné srdce',kind:'Vitalita',desc:'+18 maximum života a +18 života (strop 220)',cap:5,apply:p=>{const add=Math.min(18,220-p.maxHp);p.maxHp+=add;p.hp=Math.min(p.maxHp,p.hp+add)}},
+ {id:'haste',name:'Neklidná čepel',kind:'Rychlost útoku',desc:'+10 % rychlosti animace a útoku',cap:5,apply:p=>p.haste+=.10},
  {id:'stride',name:'Stín poutníka',kind:'Pohyb',desc:'+10 % rychlosti pohybu',cap:4,apply:p=>p.stride+=.10},
- {id:'armor',name:'Kostěný krunýř',kind:'Obrana',desc:'−8 procentních bodů přijatého poškození',cap:5,apply:p=>p.armor+=.08},
+ {id:'armor',name:'Kostěný krunýř',kind:'Obrana',desc:'−6 procentních bodů přijatého poškození',cap:5,apply:p=>p.armor+=.06},
  {id:'reach',name:'Dlouhé ostří',kind:'Dosah',desc:'+0,15 dlaždice k dosahu zbraně',cap:4,apply:p=>p.reach+=.15},
- {id:'leech',name:'Piják duší',kind:'Regenerace',desc:'+2 životy za každého poraženého nepřítele',cap:4,apply:p=>p.leech+=2},
+ {id:'leech',name:'Piják duší',kind:'Regenerace',desc:'+1 život za zabití, nejvýše 12 % maxima za vlnu',cap:3,apply:p=>p.leech+=1},
  {id:'magnet',name:'Hledač relikvií',kind:'Kořist',desc:'+0,35 dlaždice k dosahu sběru',cap:4,apply:p=>p.magnet+=.35},
- {id:'renew',name:'Poslední milost',kind:'Léčení',desc:'Obnoví až 45 životů',cap:Infinity,apply:p=>p.hp=Math.min(p.maxHp,p.hp+45)},
+ {id:'renew',name:'Poslední milost',kind:'Léčení',desc:'Obnoví až 35 životů',cap:Infinity,apply:p=>p.hp=Math.min(p.maxHp,p.hp+35)},
 ];
 const SHOP=[
- {id:'heal',name:'Lektvar',desc:'Doplní až 35 života',cost:10,apply:p=>p.hp=Math.min(p.maxHp,p.hp+35),allowed:p=>p.hp<p.maxHp},
- {id:'sharpen',name:'Brousek',desc:'+10 % základního poškození',cost:18,apply:p=>p.power+=.10,allowed:p=>true},
- {id:'talisman',name:'Amulet',desc:'+10 maximum života a +10 života',cost:20,apply:p=>{p.maxHp+=10;p.hp=Math.min(p.maxHp,p.hp+10)},allowed:p=>true}
+ {id:'heal',name:'Lektvar',desc:'Doplní až 28 života',cost:()=>10+wave*2,apply:p=>p.hp=Math.min(p.maxHp,p.hp+28),allowed:p=>p.hp<p.maxHp},
+ {id:'sharpen',name:'Brousek',desc:'+6 % základního poškození (strop 220 %)',cost:()=>18+wave*5,apply:p=>p.power=Math.min(2.2,p.power+.06),allowed:p=>p.power<2.2-.001},
+ {id:'talisman',name:'Amulet',desc:'+8 maximum života (strop 220)',cost:()=>20+wave*4,apply:p=>{const add=Math.min(8,220-p.maxHp);p.maxHp+=add;p.hp=Math.min(p.maxHp,p.hp+add)},allowed:p=>p.maxHp<220}
 ];
-function bestRead(){try{const v=JSON.parse(localStorage.getItem('kobka_best_v9')||'{}');return {wave:Math.max(0,Number(v.wave)||0),kills:Math.max(0,Number(v.kills)||0)}}catch{return {wave:0,kills:0}}}
+function bestRead(){try{const v=JSON.parse(localStorage.getItem('kobka_best_v10')||'{}');return {wave:Math.max(0,Number(v.wave)||0),kills:Math.max(0,Number(v.kills)||0)}}catch{return {wave:0,kills:0}}}
 let best=bestRead();
-function saveBest(){const cleared=rest?wave:Math.max(0,wave-1);best={wave:Math.max(best.wave,cleared),kills:Math.max(best.kills,kills)};try{localStorage.setItem('kobka_best_v9',JSON.stringify(best))}catch{}$("record").textContent=best.wave?'Rekord: vlna '+best.wave+' • '+best.kills+' padlých':''}
+function saveBest(){const cleared=rest?wave:Math.max(0,wave-1);best={wave:Math.max(best.wave,cleared),kills:Math.max(best.kills,kills)};try{localStorage.setItem('kobka_best_v10',JSON.stringify(best))}catch{}$("record").textContent=best.wave?'Rekord: vlna '+best.wave+' • '+best.kills+' padlých':''}
 function resetProgress(){
- Object.assign(P,{maxHp:100,level:1,xp:0,nextXp:26,gold:0,power:1,haste:1,stride:1,armor:0,reach:0,leech:0,magnet:1.15,perks:{}});
+ Object.assign(P,{maxHp:100,level:1,xp:0,nextXp:26,gold:0,power:1,haste:1,stride:1,armor:0,reach:0,leech:0,leechReserve:12,magnet:1.15,perks:{},dashT:0,dashCd:0,dashRequest:false,lastDx:Math.SQRT1_2,lastDy:-Math.SQRT1_2,planted:false,walkTime:0});
  drops=[];rest=false;paused=false;pendingLevels=0;levelChoices=[];shopBought={};elitePending=false;lastEliteWave=0;stageTime=0;toastUntil=0;hudTick=0;
- $("lootToast").textContent="";$("hud").hidden=false;$("camp").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("topPause").hidden=false;
+ $("lootToast").textContent="";$("hud").hidden=false;$("camp").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("topPause").hidden=false;$("mapHud").hidden=false;$("dashButton").hidden=false;
 }
 const damage=()=>Math.round(weaponStats[P.weapon].dmg*P.power);
 const attackReach=()=>weaponStats[P.weapon].reach+P.reach;
-function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);mouse=null;guardTouch=false}
+function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);mouse=null;guardTouch=false;if(P)P.dashRequest=false}
 function addXP(n){P.xp+=n;
  while(P.xp>=P.nextXp){P.xp-=P.nextXp;P.level++;P.nextXp=Math.round(26+Math.pow(P.level-1,1.22)*15);pendingLevels++}
 }
 function selectUpgradeChoices(){
- let pool=UPGRADES.filter(u=>(P.perks[u.id]||0)<u.cap&&(u.id!=='renew'||P.hp<P.maxHp));
+ let pool=UPGRADES.filter(u=>(P.perks[u.id]||0)<u.cap&&(u.id!=='renew'||P.hp<P.maxHp)&&(u.id!=='power'||P.power<2.2-.001)&&(u.id!=='vitality'||P.maxHp<220));
  if(pool.length<3&&!pool.some(v=>v.id==='renew'))pool.push(UPGRADES.find(u=>u.id==='renew'));
  // Distinct choices, and prefer permanent upgrades unless they have capped out.
  for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
@@ -187,10 +246,10 @@ function spawnDrop(kind,x,y,value){
 }
 function enemyReward(e){
  const xp={skeleton:5,ghoul:8,bat:4}[e.type]||4;addXP(xp*(e.elite?5:1));
- P.hp=Math.min(P.maxHp,P.hp+P.leech);
- if(e.elite)spawnDrop('gold',e.x,e.y,18+wave*2);
- else if(Math.random()<.78)spawnDrop('gold',e.x,e.y,1+Math.floor(wave/3)+(e.type==='ghoul'?2:1));
- if(e.elite||Math.random()<.16)spawnDrop('potion',e.x+.22,e.y+.08,e.elite?35:18);
+ const heal=Math.max(0,Math.min(P.leech,P.leechReserve,P.maxHp-P.hp));P.hp+=heal;P.leechReserve-=heal;
+ if(e.elite)spawnDrop('gold',e.x,e.y,16+wave);
+ else if(Math.random()<.72)spawnDrop('gold',e.x,e.y,e.type==='ghoul'?3:2);
+ if(e.elite||Math.random()<.105)spawnDrop('potion',e.x+.22,e.y+.08,e.elite?28:15);
 }
 function collectDrops(dt){
  let gold=0,heal=0;for(const d of drops){
@@ -209,37 +268,30 @@ function collectDrops(dt){
  if(gold||heal)toast([gold?'+'+gold+' zlata':'',heal?'+'+Math.round(heal)+' života':''].filter(Boolean).join(' · '));
 }
 function drawDrop(d){
- const p=iso(d.x,d.y),y=Math.round(p.y-7-Math.sin(T*2.9+d.seed)*1.6),x=Math.round(p.x);
- // Original tiny 1-pixel shapes designed to remain legible at native scale.
- g.fillStyle='#100b10aa';g.fillRect(x-4,p.y-1,9,3);
- if(d.kind==='gold'){
-  g.fillStyle='#3d2818';g.fillRect(x-4,y-2,8,6);g.fillStyle='#9b672d';g.fillRect(x-3,y-3,6,6);
-  g.fillStyle='#e2b55c';g.fillRect(x-2,y-2,4,4);g.fillStyle='#fff0af';g.fillRect(x-2,y-2,3,1);g.fillStyle='#ad742d';g.fillRect(x+1,y,1,2);
- }else{
-  g.fillStyle='#19131a';g.fillRect(x-3,y-6,6,11);g.fillStyle='#9c8058';g.fillRect(x-1,y-7,3,2);
-  g.fillStyle='#674e55';g.fillRect(x-1,y-4,2,2);g.fillStyle='#6d1d2b';g.fillRect(x-3,y-2,6,6);g.fillStyle='#c34a4e';g.fillRect(x-2,y-1,4,4);
-  g.fillStyle='#fa8e7c';g.fillRect(x-2,y-1,1,3);
- }
+ const p=iso(d.x,d.y),y=Math.round(p.y-8-Math.sin(T*2.9+d.seed)*1.1),x=Math.round(p.x);
+ g.fillStyle='#140d145e';g.beginPath();g.ellipse(x,p.y,5,2,0,0,Math.PI*2);g.fill();
+ const src=d.kind==='gold'?0:24,sz=d.kind==='gold'?17:18;
+ if(A[LOOT_SHEET])g.drawImage(A[LOOT_SHEET],src,0,24,24,Math.round(x-sz/2),Math.round(y-sz/2),sz,sz);
 }
 function beginWave(){
  if(!on||pendingLevels||paused)return;
  if(wave>0&&!rest)return;
  rest=false;$("camp").hidden=true;shopBought={};
- wave++;elitePending=wave%5===0;left=6+wave*4;spawnT=1.3;
+ wave++;P.leechReserve=Math.floor(P.maxHp*.12);elitePending=wave%5===0;left=6+wave*4;spawnT=1.3;
  toast(wave%5===0?'Vlna '+wave+' · elitní nemrtvý':'Vlna '+wave);
  updateHUD(true);
 }
 function endWave(){
  if(rest||!wave||!on)return;
- rest=true;P.attack=null;P.guard=null;P.hp=Math.min(P.maxHp,P.hp+18);shopBought={};
+ rest=true;P.attack=null;P.guard=null;P.hp=Math.min(P.maxHp,P.hp+10);shopBought={};
  $("camp").hidden=false;$("campTitle").textContent='Vlna '+wave+' přežita';
  $("campDesc").textContent='Posbírej kořist, posil se a pokračuj, až budeš připraven.';
  saveBest();updateHUD(true);toast('Vlna '+wave+' dokončena');
 }
 function buy(id){
  const it=SHOP.find(s=>s.id===id);
- if(!it||!on||!rest||paused||pendingLevels||shopBought[id]||P.gold<it.cost||!it.allowed(P))return false;
- P.gold-=it.cost;it.apply(P);shopBought[id]=true;toast(it.name+' zakoupen');updateHUD(true);return true;
+ if(!it||!on||!rest||paused||pendingLevels||shopBought[id]||P.gold<it.cost()||!it.allowed(P))return false;
+ P.gold-=it.cost();it.apply(P);shopBought[id]=true;toast(it.name+' zakoupen');updateHUD(true);return true;
 }
 function togglePause(){if(!on||pendingLevels)return;paused=!paused;$("pauseModal").hidden=!paused;clearInput();if(!paused)cv.focus?.();updateHUD(true)}
 function updateHUD(force=false){
@@ -251,19 +303,19 @@ function updateHUD(force=false){
  $("enemiesText").textContent=rest?'Klid před bojem':(E.length+left)+' nepřátel';$("goldText").textContent=String(P.gold);$("killText").textContent=String(kills);
  $("statDamage").textContent=String(damage());$("statAttack").textContent=(playerSet().animations.attack.duration/1000/P.haste).toFixed(2)+' s';
  $("statArmor").textContent=Math.round(P.armor*100)+' %';$("statSpeed").textContent=(P.stride*100).toFixed(0)+' %';
- $("statReach").textContent=attackReach().toFixed(2);$("statLeech").textContent=String(P.leech);
+ $("statReach").textContent=attackReach().toFixed(2);$("statLeech").textContent=P.leech+" / zabití · "+Math.ceil(P.leechReserve)+" zbývá";$("roomName").textContent=roomAt(P.x,P.y).name;$("dashState").textContent=P.dashCd>0?"Úskok "+P.dashCd.toFixed(1)+" s":"Úskok připraven";drawMap();
  if(rest){
-  for(const s of SHOP){const b=$('buy_'+s.id);b.disabled=!!shopBought[s.id]||P.gold<s.cost||!s.allowed(P)||pendingLevels>0||paused;b.querySelector('.price').textContent=shopBought[s.id]?'Koupeno':s.cost+' zl.'}
+  for(const s of SHOP){const b=$('buy_'+s.id);b.disabled=!!shopBought[s.id]||P.gold<s.cost()||!s.allowed(P)||pendingLevels>0||paused;b.querySelector('.price').textContent=shopBought[s.id]?'Koupeno':s.cost()+' zl.'}
   $("nextWave").disabled=pendingLevels>0||paused;
  }
  if(T>=toastUntil)$("lootToast").textContent='';
 }
 
 function start(){if(!ready)return;
- P={x:8,y:8,hp:100,face:1,attack:null,guard:null,cd:0,mv:false,hurt:0,gender:$("gender").value,weapon:$("weapon").value};
+ P={x:6,y:6,hp:100,face:1,attack:null,guard:null,cd:0,mv:false,hurt:0,gender:$("gender").value,weapon:$("weapon").value};
  E=[];FX=[];wave=kills=left=0;spawnT=1;on=true;flowT=0;clearInput();resetProgress();updateFlow();$("box").style.display="none";$("guard").classList.toggle("show",!!playerSet().animations.block);beginWave();cv.focus?.();
 }
-$("go").onclick=start;
+$("go").onclick=start; $("dashButton").onclick=()=>{requestDash();cv.focus?.()};
 $("topPause").onclick=togglePause;$("resume").onclick=togglePause;$("quit").onclick=()=>finishRun(false);
 $("nextWave").onclick=()=>{beginWave();cv.focus?.()};for(const item of SHOP)$('buy_'+item.id).onclick=()=>{buy(item.id);cv.focus?.()};
 window.addEventListener("keydown",e=>{
@@ -272,6 +324,7 @@ window.addEventListener("keydown",e=>{
  if(pendingLevels){if(["Digit1","Digit2","Digit3"].includes(e.code)){e.preventDefault();chooseUpgrade(Number(e.code.slice(-1))-1)}return}
  if(e.code==="Escape"&&!e.repeat){e.preventDefault();togglePause();return}
  if(paused)return;
+ if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!e.repeat){e.preventDefault();requestDash();return}
  if(rest&&e.code==="Enter"&&!e.repeat){e.preventDefault();beginWave();cv.focus?.();return}
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
  keys[e.code]=true
@@ -280,41 +333,56 @@ window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("
 cv.onpointerdown=e=>{if(!on||paused||pendingLevels)return;cv.setPointerCapture?.(e.pointerId);mouse={x:e.clientX,y:e.clientY}};
 cv.onpointermove=e=>{if(on&&!paused&&!pendingLevels&&mouse)mouse={x:e.clientX,y:e.clientY}};cv.onpointerup=cv.onpointercancel=()=>mouse=null;
 $("guard").onpointerdown=e=>{if(!on||paused||pendingLevels)return;guardTouch=true;$("guard").setPointerCapture?.(e.pointerId);e.preventDefault()};$("guard").onpointerup=$("guard").onpointercancel=()=>guardTouch=false;
+function requestDash(){if(on&&!paused&&!pendingLevels&&P.dashCd<=0)P.dashRequest=true}
 function spawn(){
- let side=Math.random()*4|0,q=Math.random()*(N-1),x=side<2?(side?N-1:0):q,y=side<2?q:(side===2?0:N-1);
- if(!free(x,y)){const candidates=[];for(let i=0;i<N;i++)for(const p of [[0,i],[N-1,i],[i,0],[i,N-1]])if(free(...p))candidates.push(p);[x,y]=candidates[Math.random()*candidates.length|0]}
- const elite=elitePending;elitePending=false;
- const type=elite?(wave%10===0?'ghoul':'skeleton'):["skeleton","ghoul","bat"][Math.random()*Math.min(3,wave)|0];const [hp,spd,dmg]=monBase[type],maxHp=(hp+wave*4)*(elite?3.5:1);
- E.push({type,x,y,hp:maxHp,maxHp,spd:(spd+wave*.04)*(elite?.85:1),dmg:dmg*(elite?1.8:1),elite,cd:.6,hit:0,face:1,seed:Math.random()*9,at:null,done:false,mv:false});
+ // Spawn on reachable cells at a sensible route distance, across rooms if nearby.
+ updateFlow();
+ let candidates=walkCells.filter(([x,y])=>flow[x][y]>=7&&flow[x][y]<=14&&Number.isFinite(flow[x][y])&&Math.hypot(x-P.x,y-P.y)>=4.5&&!E.some(e=>Math.hypot(e.x-x,e.y-y)<.75));
+ if(!candidates.length)candidates=walkCells.filter(([x,y])=>Number.isFinite(flow[x][y])&&flow[x][y]>=4);
+ if(!candidates.length)return false;
+ const [x,y]=candidates[Math.random()*candidates.length|0],elite=elitePending;elitePending=false;
+ const type=elite?(wave%10===0?'ghoul':'skeleton'):["skeleton","ghoul","bat"][Math.random()*Math.min(3,wave)|0];const [hp,spd,dmg]=monBase[type],extra=.7*Math.pow(Math.max(0,wave-3),1.55),maxHp=(hp+wave*4+extra)*(elite?3.5:1);
+ E.push({type,x,y,hp:maxHp,maxHp,spd:(spd+Math.min(.8,wave*.04))*(elite?.85:1),dmg:dmg*(1+.045*Math.max(0,wave-1))*(elite?1.8:1),elite,cd:.6,hit:0,face:1,seed:Math.random()*9,at:null,done:false,mv:false});
+ return true
 }
 function startVfx(name,x,y,side,offset){FX.push({kind:'sprite',name,x,y,side,offset,t:0})}
 function strike(attack){
  const stats=weaponStats[P.weapon];
- const near=E.filter(e=>e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<=attackReach()&&lineFree(P,e,e.type==='bat'));
- near.forEach(e=>{e.hp-=damage();e.hit=.15;const l=Math.hypot(e.x-P.x,e.y-P.y)||1;move(e,(e.x-P.x)/l*.35,(e.y-P.y)/l*.35,e.type==='bat');
+ const maxTargets=P.weapon.startsWith('twohand')?5:3;const near=E.filter(e=>e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<=attackReach()&&lineFree(P,e,e.type==='bat')).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,maxTargets);
+ near.forEach((e,i)=>{e.hp-=Math.round(damage()*(i<2?1:.75));e.hit=.15;const l=Math.hypot(e.x-P.x,e.y-P.y)||1;move(e,(e.x-P.x)/l*.35,(e.y-P.y)/l*.35,e.type==='bat');
  for(let i=0;i<8;i++)FX.push({kind:'particle',x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6})});
 }
 function update(dt){
  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
  if(mouse){dx=mouse.x-W/2;dy=mouse.y-H/2;if(Math.hypot(dx,dy)<20)dx=dy=0}
- const set=playerSet(),block=set.animations.block,guardWanted=!!block&&(keys.Space||guardTouch);
- const a=P.attack;
+ const set=playerSet(),block=set.animations.block;
+ P.dashCd=Math.max(0,P.dashCd-dt);P.dashT=Math.max(0,P.dashT-dt);
+ const wantsMove=!!(dx||dy);
+ let wx=0,wy=0;if(wantsMove){wx=dx/2+dy;wy=dy-dx/2;const l=Math.hypot(wx,wy);wx/=l;wy/=l;P.lastDx=wx;P.lastDy=wy}
+ if(P.dashRequest){P.dashRequest=false;if(P.dashCd<=0){P.dashT=.23;P.dashCd=2.1;P.attack=null;P.guard=null;P.cd=.18;P.planted=false;P.dashDx=P.lastDx;P.dashDy=P.lastDy;P.face=Math.sign(P.dashDx-P.dashDy)||P.face}}
+ const guardWanted=!!block&&(keys.Space||guardTouch)&&P.dashT<=0;
+ const a=P.attack,cfg=set.animations.attack,hitTime=cfg.hit_event.time_ms/1000;
+ // Only the strike frames (2–3) plant feet; wind-up/recovery use locomotion on move.
+ const strikeEnd=hitTime+(cfg.frames[2]+cfg.frames[3])/1000;
+ P.planted=!!a&&a.t+dt*P.haste>=hitTime&&a.t<strikeEnd;
  if(P.guard){
   if(guardWanted){if(!P.guard.release)P.guard.t=Math.min(.221,P.guard.t+dt)}
   else{if(!P.guard.release){P.guard.release=true;P.guard.t=Math.max(.48,P.guard.t)}}
   if(P.guard.release){P.guard.t+=dt;if(P.guard.t>=.70)P.guard=null}
  }else if(guardWanted&&!a)P.guard={t:0,release:false};
  P.mv=false;
- if(dx||dy){const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy),speed=(P.guard?1.15:2.5)*P.stride;P.mv=move(P,wx/l*speed*dt,wy/l*speed*dt);if(dx&&!a&&!P.guard)P.face=Math.sign(dx)}
+ if(P.dashT>0){P.mv=move(P,P.dashDx*7.7*dt,P.dashDy*7.7*dt);P.planted=false}
+ else if(wantsMove&&!P.planted){const speed=(P.guard?1.15:2.5)*P.stride;P.mv=move(P,wx*speed*dt,wy*speed*dt);if(dx&&!P.guard)P.face=Math.sign(dx)}
+ if(P.mv)P.walkTime+=dt*(P.dashT>0?1.85:P.stride);
  P.cd-=dt;P.hurt-=dt;
  if(a){
-  const cfg=set.animations.attack;a.t+=dt*P.haste;
-  if(!a.fx&&a.t>=cfg.vfx.start_ms/1000){a.fx=true;startVfx(cfg.vfx.effect,P.x,P.y,a.side,cfg.vfx.offset_from_pivot_px[a.side])}
-  if(!a.hit&&a.t>=cfg.hit_event.time_ms/1000){a.hit=true;strike(a)}
-  if(a.t>=cfg.duration/1000){P.attack=null;P.cd=.08/P.haste}
- }else if(!P.guard&&!guardWanted&&P.cd<=0){
+  a.t+=dt*P.haste;
+  // Start visual effect at the stationary hit, not trailing behind a moving wind-up.
+  if(!a.hit&&a.t>=hitTime){a.hit=true;P.face=a.side==='right'?1:-1;startVfx(cfg.vfx.effect,P.x,P.y,a.side,cfg.vfx.offset_from_pivot_px[a.side]);strike(a)}
+  if(a.t>=cfg.duration/1000){P.attack=null;P.planted=false;P.cd=.16}
+ }else if(!P.guard&&!guardWanted&&P.cd<=0&&P.dashT<=0&&!rest){
   const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<attackReach()&&lineFree(P,e,e.type==='bat'));
-  if(near.length){const t=near.reduce((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?a:b);P.face=Math.sign((t.x-t.y)-(P.x-P.y))||P.face;P.attack={t:0,side:P.face<0?'left':'right',hit:false,fx:false}}
+  if(near.length){const t=near.reduce((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?a:b);const face=Math.sign((t.x-t.y)-(P.x-P.y))||P.face;if(!P.mv)P.face=face;P.attack={t:0,side:face<0?'left':'right',hit:false,fx:false}}
  }
  flowT-=dt;if(flowT<=0){updateFlow();flowT=.18}
  E.forEach(e=>{
@@ -330,12 +398,14 @@ function update(dt){
    if(d>reach||!lineFree(e,P,e.type==='bat')){const t=enemyTarget(e),dx=t.x-e.x,dy=t.y-e.y,len=Math.hypot(dx,dy)||1;e.mv=move(e,dx/len*e.spd*dt,dy/len*e.spd*dt,e.type==='bat')}
    else if(e.cd<=0){e.at=0;e.done=false}
   }
-  E.forEach(o=>{const a=e.x-o.x,b=e.y-o.y,q=Math.hypot(a,b);if(o!==e&&q<.58&&q>0)move(e,a/q*dt,b/q*dt,e.type==='bat')})
+  E.forEach(o=>{const a=e.x-o.x,b=e.y-o.y,q=Math.hypot(a,b);if(o!==e&&q<.58&&q>0)move(e,a/q*dt,b/q*dt,e.type==='bat')});
+  // Enemies never become a hard collider for the hero. Gently displace overlap.
+  const sx=e.x-P.x,sy=e.y-P.y,sq=Math.hypot(sx,sy);if(sq<.55){const n=sq||1;move(e,(sq?sx/n:1)*dt*2,(sq?sy/n:0)*dt*2,e.type==='bat')}
  });
  const dead=E.filter(e=>e.hp<=0);E=E.filter(e=>e.hp>0);kills+=dead.length;dead.forEach(enemyReward);collectDrops(dt);
  FX.forEach(f=>{if(f.kind==='sprite')f.t+=dt;else{f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z=Math.max(0,f.z+f.vz*dt);f.vz-=300*dt}});
  FX=FX.filter(f=>f.kind==='sprite'?f.t<D.vfx[f.name].duration/1000:f.t>0);
- if(!rest){spawnT-=dt;if(left>0&&spawnT<=0){spawn();left--;spawnT=Math.max(.25,1-wave*.06)}}
+ if(!rest){spawnT-=dt;if(left>0&&spawnT<=0){if(spawn())left--;spawnT=Math.max(.25,1-wave*.06)}}
  if(P.hp<=0){finishRun(true);return}
  if(!left&&!E.length&&!rest)endWave();
  if(pendingLevels>0&&$("levelModal").hidden)displayLevel();
@@ -345,24 +415,31 @@ function finishRun(dead){
  if(!on)return;saveBest();on=false;paused=false;clearInput();
  $("box").style.display="grid";$("txt").textContent=(dead?"Duše padla":"Výprava ukončena")+" ve vlně "+wave+". Úroveň "+P.level+" · Poražených "+kills+" · Zlato "+P.gold+".";
  $("go").textContent="Vstát znovu";$("guard").classList.remove("show");
- $("hud").hidden=true;$("camp").hidden=true;$("topPause").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("lootToast").textContent="";
+ $("hud").hidden=true;$("camp").hidden=true;$("topPause").hidden=true;$("mapHud").hidden=true;$("dashButton").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("lootToast").textContent="";
 
 }
 function shadow(p,w=13,h=6){g.fillStyle="#0007";g.beginPath();g.ellipse(p.x,p.y,w,h,0,0,Math.PI*2);g.fill()}
 function drawEnemy(e){
  const p=iso(e.x,e.y),m=D.enemies[e.type],a=e.at!=null?m.animations.attack:m.animations.walk;
  shadow(p,13,6);const flying=e.type==='bat',time=e.at!=null?e.at:(flying||e.mv?(T+e.seed)%te(a.frames):0),f=frameAt(a.frames,time);
- const [px,py]=m.pivot;g.save();g.translate(Math.round(p.x),Math.round(p.y-(flying?27:0)));const k=e.elite?1.25:1;g.scale(e.face<0?-k:k,k);if(e.hit>0)g.filter="brightness(2.5)";else if(e.elite)g.filter="saturate(1.25)";
+ const [px,py]=m.pivot;g.save();g.translate(Math.round(p.x),Math.round(p.y-(flying?27:0)));const k=e.elite?1.15:.94;g.scale(e.face<0?-k:k,k);
+ // Render-time matte grade across every existing frame: no geometry or timing changes.
+ const grade=e.type==='bat'?'saturate(.64) contrast(.84) brightness(.87)':'saturate(.63) contrast(.80) sepia(.09) brightness(.79)';
+ g.filter=grade+(e.hit>0?' brightness(1.24)':e.elite?' saturate(1.09)':'');
  frameSheet(a.sheet,f,64,64,-px,-py);g.restore();
  if(e.elite){const h=p.y-77;g.fillStyle="#1b111b";g.fillRect(p.x-21,h,42,4);g.fillStyle="#a65caa";g.fillRect(p.x-20,h+1,40*Math.max(0,e.hp/e.maxHp),2);g.fillStyle="#ead0ee";g.font="7px Georgia";g.textAlign="center";g.fillText("ELITA",p.x,h-3);g.textAlign="start"}
 }
+let lanternWorld=null;
 function drawPlayer(){
  const p=iso(P.x,P.y),set=playerSet(),s=P.face<0?'left':'right';shadow(p);
- let a,t,side=s;
- if(P.attack){a=set.animations.attack;t=P.attack.t;side=P.attack.side}
- else if(P.guard){a=set.animations.block;t=P.guard.t}
- else{a=set.animations[P.mv?'walk':'idle'];t=T%te(a.frames)}
- const [px,py]=set.pivot[side];heroSheet(a,side,t,p,px,py,P.hurt>0)
+ let a,t,side=s,action;
+ if(P.attack&&(!P.mv||P.planted)){action='attack';t=P.attack.t;side=P.attack.side}
+ else if(P.guard&&!P.mv){action='block';t=P.guard.t}
+ else{action=P.mv?'walk':'idle';t=action==='walk'?P.walkTime%te(set.animations.walk.frames):T%te(set.animations.idle.frames)}
+ a=set.animations[action];const [px,py]=set.pivot[side];heroSheet(a,side,t,p,px,py,P.hurt>0);
+ const frame=frameAt(a.frames,t),coords=LANTERN[P.gender][P.weapon][action][frame],ax=p.x+(side==='right'?coords[0]:63-coords[0])-px,ay=p.y+coords[1]-py;
+ lanternWorld={x:ax,y:ay};const radius=6.5+.45*Math.sin(T*5.2);
+ g.save();g.globalCompositeOperation="screen";const gl=g.createRadialGradient(ax,ay,.5,ax,ay,radius);gl.addColorStop(0,"rgba(255,185,91,.25)");gl.addColorStop(.4,"rgba(232,137,47,.12)");gl.addColorStop(1,"rgba(255,134,40,0)");g.fillStyle=gl;g.fillRect(ax-radius,ay-radius,radius*2,radius*2);g.restore()
 }
 function drawVfx(f){
  const p=iso(f.x,f.y);if(f.kind==='sprite'){
@@ -373,14 +450,15 @@ function drawTorch(t,i){const p=torchPos(t),n=Math.floor(T*1000/p.a.frame_ms+i)%
 function draw(){
  if(!ready)return;
  g.setTransform(1,0,0,1,0,0);g.fillStyle="#100e17";g.fillRect(0,0,W,H);
- const c=iso(P?P.x:8,P?P.y:8),tx=Math.round(W/2-c.x*S),ty=Math.round(H/2-c.y*S);
+ const c=iso(P?P.x:6,P?P.y:6),tx=Math.round(W/2-c.x*S),ty=Math.round(H/2-c.y*S);
  g.setTransform(S,0,0,S,tx,ty);g.imageSmoothingEnabled=false;
- for(let x=0;x<N;x++)for(let y=0;y<N;y++)atlasDraw('floor',floorMap[x][y],x,y);
- for(const d of decals)atlasDraw('decals',d.a,d.x,d.y);
- const layers=objects.map(o=>({depth:o.x+o.y,order:0,draw:()=>atlasDraw(o.group,o.name,o.x,o.y)}));
- torches.forEach((t,i)=>layers.push({depth:t.x+t.y,order:1,draw:()=>drawTorch(t,i)}));
- for(const d of drops)layers.push({depth:d.x+d.y,order:1.5,draw:()=>drawDrop(d)});
- for(const e of E)layers.push({depth:e.x+e.y,order:2,draw:()=>drawEnemy(e)});
+ const visible=(x,y)=>{const a=iso(x,y);return Math.abs(a.x-c.x)<W/(2*S)+100&&Math.abs(a.y-c.y)<H/(2*S)+150};
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(floorMap[x][y]&&visible(x,y))atlasDraw('floor',floorMap[x][y],x,y);
+ for(const d of decals)if(visible(d.x,d.y))atlasDraw('decals',d.a,d.x,d.y);
+ const layers=objects.filter(o=>visible(o.x,o.y)).map(o=>({depth:o.x+o.y,order:0,draw:()=>atlasDraw(o.group,o.name,o.x,o.y)}));
+ torches.forEach((t,i)=>{if(visible(t.x,t.y))layers.push({depth:t.x+t.y,order:1,draw:()=>drawTorch(t,i)})});
+ for(const d of drops)if(visible(d.x,d.y))layers.push({depth:d.x+d.y,order:1.5,draw:()=>drawDrop(d)});
+ for(const e of E)if(visible(e.x,e.y))layers.push({depth:e.x+e.y,order:2,draw:()=>drawEnemy(e)});
  if(P)layers.push({depth:P.x+P.y,order:2,draw:drawPlayer});
  layers.sort((a,b)=>a.depth-b.depth||a.order-b.order).forEach(a=>a.draw());FX.forEach(drawVfx);
  // Ambient darkness is calculated separately from the artwork.
@@ -389,8 +467,8 @@ function draw(){
  // Local torch and lantern light. Glows are independent of texture files.
  function glow(x,y,r,alpha){const grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,"rgba(255,154,66,"+alpha+")");grad.addColorStop(.35,"rgba(255,116,39,"+(alpha*.35)+")");grad.addColorStop(1,"rgba(255,116,39,0)");g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2)}
  g.globalCompositeOperation="screen";
- torches.forEach((t,i)=>{const p=torchPos(t),x=tx+(p.x+p.a.flame[0])*S,y=ty+(p.y+p.a.flame[1])*S;glow(x,y,(p.a.radius*.75+Math.sin(T*8+i)*2)*S,.24)});
- if(P)glow(tx+(c.x+P.face*8)*S,ty+(c.y-22)*S,65*S,.22);
+ torches.forEach((t,i)=>{if(!visible(t.x,t.y))return;const p=torchPos(t),x=tx+(p.x+p.a.flame[0])*S,y=ty+(p.y+p.a.flame[1])*S;glow(x,y,(p.a.radius*.75+Math.sin(T*8+i)*2)*S,.24)});
+ if(P&&lanternWorld)glow(tx+lanternWorld.x*S,ty+lanternWorld.y*S,64*S,.16+.015*Math.sin(T*4.8));
  g.globalCompositeOperation="source-over";
 
 }
