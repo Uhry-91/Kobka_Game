@@ -1,103 +1,205 @@
 <!doctype html>
-<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kobka: Čistá duše</title>
 <style>
-html,body{margin:0;height:100%;background:#050308;overflow:hidden;font-family:Georgia,serif;color:#e6d6ae;touch-action:none}
-canvas{display:block;image-rendering:pixelated}
-#box{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;background:rgba(3,2,6,.86)}
-h1{color:#c8352a;margin:0 0 12px}p{max-width:440px;line-height:1.5}
-button{font:700 18px Georgia;color:#ffe2b0;background:#6e1210;border:3px solid #000;box-shadow:inset 2px 2px #b0564a;padding:12px 28px;cursor:pointer}
-#dbg{position:fixed;left:8px;bottom:8px;font:11px monospace;white-space:pre-wrap;color:#9c9;background:#000c;padding:6px;display:none;max-height:60%;overflow:auto}
-</style></head><body>
-<canvas id="c"></canvas>
-<div id="box"><div><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<p>WASD / šipky nebo drž myš (prst). Válečnice seká sama. F2: nalezené sprity. (verze 7)</p><button id="go" disabled>Načítám sprity…</button></div></div>
-<pre id="dbg"></pre>
+:root{color-scheme:dark}html,body{margin:0;height:100%;background:#08070b;overflow:hidden;font-family:Georgia,serif;color:#e6d6ae;touch-action:none}canvas{display:block;image-rendering:pixelated;width:100%;height:100%}#box{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;background:rgba(3,2,6,.78)}#panel{width:min(440px,calc(100vw - 40px));padding:22px;border:1px solid #524148;box-shadow:0 12px 50px #000b;background:linear-gradient(145deg,#241a22f0,#100c12f5)}h1{color:#d8b27f;margin:0 0 6px;font-size:clamp(36px,8vw,60px);font-weight:normal;letter-spacing:-.04em}p{line-height:1.55;margin:10px 0;color:#d7c8b6}label{display:block;text-align:left;font:12px system-ui;color:#b9a998;margin:0 0 5px}select,button{box-sizing:border-box;font:14px Georgia;color:#f5ddbd;background:#2c242b;border:1px solid #665159;padding:10px;cursor:pointer;width:100%}button{font-weight:bold;font-size:17px;background:#752b29;border-color:#946359;margin-top:12px}button:hover:not(:disabled){background:#913b33}button:disabled{opacity:.55;cursor:default}.choose{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin:17px 0}.help{font:12px/1.5 system-ui;color:#b9a998}#dbg{position:fixed;left:8px;bottom:8px;font:11px monospace;white-space:pre-wrap;color:#9c9;background:#000d;padding:8px;display:none;max-height:60%;max-width:90vw;overflow:auto}#guard{position:fixed;bottom:20px;right:18px;width:auto;display:none;touch-action:none;padding:14px 18px;font-size:14px}@media(pointer:coarse){#guard.show{display:block}}
+</style></head>
+<body><canvas id="c" aria-label="Kobka: Čistá duše"></canvas>
+<div id="box"><div id="panel"><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
+<div class="choose"><div><label for="gender">Postava</label><select id="gender"><option value="female">Žena</option><option value="male">Muž</option></select></div><div><label for="weapon">Výzbroj</label><select id="weapon"><option value="sword_shield">Meč + štít</option><option value="onehand_axe_shield">Sekera + štít</option><option value="twohand_sword">Obouruční meč</option><option value="twohand_axe">Obouruční sekera</option></select></div></div>
+<p class="help">WASD / šipky, nebo drž myš (prst). Útok je automatický. Mezerník: štít. F2: diagnostika spritů.</p><button id="go" disabled>Načítám sprity…</button></div></div>
+<button id="guard" aria-label="Držet štít">Štít</button><pre id="dbg"></pre>
+<script src="assets/kobka_data.js"></script>
 <script>
-const REPO="Uhry-91/Kobka_Game", BRANCH="main";
-// Když automatika vybere špatně, vypiš sem přesné cesty, např. idle:["slozka/idle.png"]
-const HERO={idle:{},walk:{},attack:{}};
-const KEYS={idle:/idle|stand|stoj|klid/i,walk:/walk|run|chuze|ch[uů]z|beh|b[eě]h|move/i,attack:/att?ack|utok|[uú]tok|slash|sek|swing/i};
-const cv=document.getElementById("c"), g=cv.getContext("2d"), $=id=>document.getElementById(id);
-let W,H,S; const size=()=>{ W=cv.width=innerWidth; H=cv.height=innerHeight; S=Math.max(1.5,Math.min(3,Math.min(W,H)/300)); g.imageSmoothingEnabled=false; }; onresize=size; size();
-const load=src=>new Promise(res=>{ const i=new Image(); i.crossOrigin="anonymous"; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
-const A={}, hero={}; let log="";
-
-// sprity válečnice: 6 snímků v pruhu, každý 156×141 px, postava vysoká 123 px
-const MON={
-  skeleton:{px:28,py:61,walk:[125,125,125,125,125,125],atk:[150,200,80,100,150,120],hit:.35,reach:1.05},
-  ghoul:{px:20,py:61,walk:[125,125,125,125,125,125],atk:[100,150,70,80,130,100],hit:.25,reach:1},
-  bat:{px:32,py:36,walk:[80,80,90,80,80,90],atk:[90,130,70,80,100,100],hit:.22,reach:.9}};
-const total=d=>d.reduce((a,b)=>a+b,0)/1000;
-function frameAt(d,t){ let ms=t*1000; for(let i=0;i<d.length;i++){ if((ms-=d[i])<0) return i; } return d.length-1; }
-function monster(a){ const m=MON[a.type], atk=a.at!=null, img=A[a.type+(atk?"_attack":"_walk")], p=iso(a.x,a.y), k=.9;
-  g.fillStyle="#0008"; g.beginPath(); g.ellipse(p.x,p.y,14,6,0,0,7); g.fill(); if(!img) return;
-  const n=atk?frameAt(m.atk,a.at):frameAt(m.walk,(T+a.seed)%total(m.walk));
-  g.save(); g.translate(p.x,p.y-(a.type==="bat"?30:-2)); g.scale(a.face<0?-k:k,k); if(a.hit>0) g.filter="brightness(2.5)";
-  g.drawImage(img,n*64,0,64,64,-m.px,-m.py,64,64); g.restore(); }
+"use strict";
+const D=KOBKA_DATA, $=id=>document.getElementById(id), cv=$("c"), g=cv.getContext("2d",{alpha:false});
+let W,H,S;function size(){W=cv.width=innerWidth;H=cv.height=innerHeight; S=Math.max(1.35,Math.min(3,Math.min(W,H)/300));g.imageSmoothingEnabled=false}
+window.addEventListener("resize",size);size();
+const A={}, keys={}, te=(d)=>d.reduce((a,b)=>a+b,0)/1000;
+let log="",ready=false;
+const N=16,TILE=64,iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
+let P=null,E=[],FX=[],wave=0,kills=0,spawnT=1,left=0,on=false,mouse=null,T=0,guardTouch=false,flow=[],flowT=0;
+const originalStory=$("txt").textContent;
+const weaponStats={sword_shield:{dmg:22,reach:1.35},onehand_axe_shield:{dmg:25,reach:1.35},twohand_sword:{dmg:29,reach:1.5},twohand_axe:{dmg:34,reach:1.5}};
+const monBase={skeleton:[30,1.5,8,1.05],ghoul:[55,1.1,13,1],bat:[18,2.6,5,.9]};
+const playerSet=()=>D.players[P?P.gender:$("gender").value][P?P.weapon:$("weapon").value];
+const load=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+function gather(v,paths){if(typeof v==="string"&&v.endsWith(".png"))paths.add(v);else if(v&&typeof v==="object")Object.values(v).forEach(x=>gather(x,paths))}
 async function init(){
-  for(const n of ["floor","wall","torch",...Object.keys(MON).flatMap(m=>[m+"_walk",m+"_attack"])]){ A[n]=await load(`assets/${n}.png`); if(!A[n]) log+=`CHYBÍ assets/${n}.png\n`; }
-  for(const k of ["idle","walk","attack"]){ hero[k]={}; for(const side of ["left","right"]){
-      const i=await load(`assets/warrior_${k}_${side}.png`); if(!i){ log+=`CHYBÍ assets/warrior_${k}_${side}.png\n`; continue; }
-      hero[k][side]=Array.from({length:6},(_,n)=>({i,x:n*156,y:0,w:156,h:141,ref:123})); } }
-  $("dbg").textContent="VERZE 7\n"+log; if(log){ $("dbg").style.display="block"; $("txt").textContent="Chybí některé obrázky, podívej se na výpis vlevo dole."; }
-  $("go").disabled=false; $("go").textContent="Probudit se";
+ const paths=new Set();gather(D,paths);
+ await Promise.all([...paths].map(async src=>{const img=await load(src);if(img)A[src]=img;else log+="CHYBÍ "+src+"\n"}));
+ $("dbg").textContent="KOBKA – VERZE 8\nNačteno "+Object.keys(A).length+"/"+paths.size+" obrázků\n"+log;
+ if(log){$("dbg").style.display="block";$("txt").textContent="Některá grafika chybí. Zkontroluj, zda je obsah ZIPu nahraný do správné složky."; $("go").textContent="Chybí soubory";return}
+ ready=true;$("go").disabled=false;$("go").textContent="Probudit se";draw();
 }
-
-// svět: místnost N×N dlaždic
-const N=16, keys={}; let P,E,FX,wave,kills,spawnT,left,on=false,mouse=null,T=0;
-const iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
-function start(){ P={x:8,y:8,hp:100,face:1,atk:0,cd:0,mv:false,hurt:0}; E=[]; FX=[]; wave=0; kills=0; left=0; spawnT=1; on=true; $("box").style.display="none"; }
+function frameAt(d,t){let ms=Math.max(0,t*1000);for(let i=0;i<d.length;i++){if((ms-=d[i])<0)return i}return d.length-1}
+function frameSheet(sheet,frame,w,h,dx,dy){if(A[sheet])g.drawImage(A[sheet],frame*w,0,w,h,Math.round(dx),Math.round(dy),w,h)}
+function heroSheet(info,side,t,p,px,py,flash=false){const f=frameAt(info.frames,t);g.save();if(flash)g.filter="brightness(2.5)";frameSheet(info.sheets[side],f,64,64,p.x-px,p.y-py);g.restore()}
+function atlasDraw(group,name,x,y){
+ const a=D.tiles[group][name],img=A[a.sheet];if(!img)return;const [sx,sy,w,h]=a.rect,[px,py]=a.pivot,p=iso(x,y),dx=Math.round(p.x-px),dy=Math.round(p.y-py);
+ if(a.mirror){g.save();g.translate(dx+w,dy);g.scale(-1,1);g.drawImage(img,sx,sy,w,h,0,0,w,h);g.restore()}
+ else g.drawImage(img,sx,sy,w,h,dx,dy,w,h);
+}
+const floorNames=Object.keys(D.tiles.floor),floorMap=Array.from({length:N},(_,x)=>Array.from({length:N},(_,y)=>{
+ const r=(x*73+y*107+x*y*19)%37; return floorNames[r<23?(x*7+y*13)%4:r<30?4+(x+y)%4:r<35?8+(x*y)%4:12+(x+y)%4];
+}));
+const objects=[],decals=[],torches=[],blocked=new Set();
+function object(x,y,group,name){objects.push({x,y,group,name});if(x>=0&&y>=0&&x<N&&y<N&&!D.tiles[group][name].walkable)blocked.add(x+','+y)}
+const wallNames=Object.keys(D.tiles.walls).filter(a=>a.startsWith('walls/'));
+const lowNames=Object.keys(D.tiles.walls).filter(a=>a.startsWith('low_walls/'));
+for(let i=-1;i<=N;i++){
+ if(i===-1){object(-1,-1,'walls',wallNames[0]);continue}
+ if(i===N){object(N,-1,'walls',wallNames[1]);object(-1,N,'walls',wallNames[1]);continue}
+ if(i===7)object(i,-1,'architecture','door_closed_b');else if(i===11)object(i,-1,'architecture','barred_window_b');else object(i,-1,'walls',wallNames[(i*5)%wallNames.length]);
+ if(i===5)object(-1,i,'architecture','iron_gate_a');else object(-1,i,'walls',wallNames[(i*7+1)%wallNames.length]);
+ if(i<5||i>10)object(i,N,'walls',lowNames[i%lowNames.length]);
+ if(i<5||i>10)object(N,i,'walls',lowNames[(i+2)%lowNames.length]);
+}
+for(const [x,y,a] of [[3,3,'gothic_pillar_a'],[12,3,'gothic_pillar_a'],[3,12,'gothic_pillar_a'],[12,12,'gothic_pillar_a'],[2,7,'ruined_wall_a'],[13,8,'broken_pedestal_a']])object(x,y,'architecture',a);
+for(const [x,y,a] of [[1,2,'crates'],[2,2,'barrel'],[14,2,'chest_closed'],[1,10,'sarcophagus'],[1,11,'sarcophagus'],[14,11,'sacks_pottery'],[12,1,'book_table'],[11,1,'stool'],[14,6,'brazier_unlit'],[5,3,'bones'],[10,12,'rubble'],[5,13,'bones'],[5,1,'chain_rack']])object(x,y,'props',a);
+for(const [x,y,a] of [[5,5,'ritual_circle'],[7,1,'torn_rug'],[8,1,'torn_rug'],[3,8,'rust_stain'],[7,4,'drain_grate'],[9,11,'puddle'],[11,7,'ash_patch'],[1,5,'moss_patch'],[13,10,'cracks'],[7,12,'cracks'],[10,4,'puddle']])decals.push({x,y,a});
+function addTorch(x,y,side,ox,oy){torches.push({x,y,side,ox,oy})}
+for(let i=2;i<N;i+=4){addTorch(i,-1,'b',-10,-36);if(i!==5)addTorch(-1,i,'a',12,-35)}
+addTorch(3,3,'a',3,-37);addTorch(12,3,'b',-4,-35);addTorch(3,12,'a',3,-37);addTorch(12,12,'b',-4,-35);
+function torchPos(t){let p=iso(t.x,t.y),a=D.torches[t.side];return {x:p.x+t.ox-a.mount[0],y:p.y+t.oy-a.mount[1],a}}
+function isBlocked(x,y){return x<0||y<0||x>=N||y>=N||blocked.has(x+','+y)}
+function free(x,y,fly=false){
+ const r=.20;if(x<-.5+r||y<-.5+r||x>N-.5-r||y>N-.5-r)return false;
+ if(fly)return true;
+ for(const a of [-r,r])for(const b of [-r,r])if(isBlocked(Math.round(x+a),Math.round(y+b)))return false;return true
+}
+function move(a,dx,dy,fly=false){
+ const oldx=a.x,oldy=a.y;if(free(a.x+dx,a.y+dy,fly)){a.x+=dx;a.y+=dy}
+ else{if(free(a.x+dx,a.y,fly))a.x+=dx;if(free(a.x,a.y+dy,fly))a.y+=dy}
+ return Math.abs(a.x-oldx)+Math.abs(a.y-oldy)>1e-5
+}
+function lineFree(a,b,fly=false){const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*5));for(let i=1;i<=n;i++)if(!free(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,fly))return false;return true}
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+function updateFlow(){
+ flow=Array.from({length:N},()=>Array(N).fill(Infinity));const x=Math.round(P.x),y=Math.round(P.y);
+ if(isBlocked(x,y))return;flow[x][y]=0;const q=[[x,y]];for(let i=0;i<q.length;i++){const [a,b]=q[i];for(const [dx,dy] of dirs){const u=a+dx,v=b+dy;if(!isBlocked(u,v)&&flow[u][v]===Infinity){flow[u][v]=flow[a][b]+1;q.push([u,v])}}}
+}
+function enemyTarget(e){if(e.type==='bat'||lineFree(e,P))return P;
+ const x=Math.round(e.x),y=Math.round(e.y);let target={x,y},best=flow[x]?.[y]??Infinity;
+ for(const [dx,dy] of dirs){const a=x+dx,b=y+dy,v=flow[a]?.[b]??Infinity;if(v<best){best=v;target={x:a,y:b}}}
+ return target;
+}
+function start(){if(!ready)return;
+ P={x:8,y:8,hp:100,face:1,attack:null,guard:null,cd:0,mv:false,hurt:0,gender:$("gender").value,weapon:$("weapon").value};
+ E=[];FX=[];wave=kills=left=0;spawnT=1;on=true;flowT=0;mouse=null;guardTouch=false;updateFlow();$("box").style.display="none";$("guard").classList.toggle("show",!!playerSet().animations.block);
+}
 $("go").onclick=start;
-onkeydown=e=>{ keys[e.code]=true; if(e.code==="F2"){ const d=$("dbg"); d.style.display=d.style.display==="block"?"none":"block"; } };
-onkeyup=e=>keys[e.code]=false; onblur=()=>{ for(const k in keys) keys[k]=false; mouse=null; };
-cv.onpointerdown=cv.onpointermove=e=>{ if(e.buttons) mouse={x:e.clientX,y:e.clientY}; }; onpointerup=onpointercancel=()=>mouse=null;
-function spawn(){ const side=Math.random()*4|0, q=1+Math.random()*(N-2), type=["skeleton","ghoul","bat"][Math.random()*Math.min(3,wave)|0];
-  const t={skeleton:[30,1.5,8],ghoul:[55,1.1,13],bat:[18,2.6,5]}[type];
-  E.push({type,x:side<2?(side?N-.6:.6):q,y:side<2?q:(side===2?.6:N-.6),hp:t[0]+wave*4,spd:t[1]+wave*.04,dmg:t[2],cd:.6,hit:0,face:1,seed:Math.random()*9}); }
+window.addEventListener("keydown",e=>{if(on&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==="F2"){e.preventDefault();const d=$("dbg");d.style.display=d.style.display==="block"?"none":"block"}});
+window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;mouse=null;guardTouch=false});
+cv.onpointerdown=e=>{if(!on)return;cv.setPointerCapture?.(e.pointerId);mouse={x:e.clientX,y:e.clientY}};
+cv.onpointermove=e=>{if(on&&mouse)mouse={x:e.clientX,y:e.clientY}};cv.onpointerup=cv.onpointercancel=()=>mouse=null;
+$("guard").onpointerdown=e=>{guardTouch=true;$("guard").setPointerCapture?.(e.pointerId);e.preventDefault()};$("guard").onpointerup=$("guard").onpointercancel=()=>guardTouch=false;
+function spawn(){
+ let side=Math.random()*4|0,q=Math.random()*(N-1),x=side<2?(side?N-1:0):q,y=side<2?q:(side===2?0:N-1);
+ if(!free(x,y)){const candidates=[];for(let i=0;i<N;i++)for(const p of [[0,i],[N-1,i],[i,0],[i,N-1]])if(free(...p))candidates.push(p);[x,y]=candidates[Math.random()*candidates.length|0]}
+ const type=["skeleton","ghoul","bat"][Math.random()*Math.min(3,wave)|0];const [hp,spd,dmg]=monBase[type];
+ E.push({type,x,y,hp:hp+wave*4,spd:spd+wave*.04,dmg,cd:.6,hit:0,face:1,seed:Math.random()*9,at:null,done:false,mv:false});
+}
+function startVfx(name,x,y,side,offset){FX.push({kind:'sprite',name,x,y,side,offset,t:0})}
+function strike(attack){
+ const stats=weaponStats[P.weapon];
+ const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<=stats.reach&&lineFree(P,e,e.type==='bat'));
+ near.forEach(e=>{e.hp-=stats.dmg;e.hit=.15;const l=Math.hypot(e.x-P.x,e.y-P.y)||1;move(e,(e.x-P.x)/l*.35,(e.y-P.y)/l*.35,e.type==='bat');
+ for(let i=0;i<8;i++)FX.push({kind:'particle',x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6})});
+}
 function update(dt){
-  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
-  if(mouse){ dx=mouse.x-W/2; dy=mouse.y-H/2; if(Math.hypot(dx,dy)<20) dx=dy=0; }
-  P.mv=!!(dx||dy); if(P.mv){ const wx=dx/2+dy, wy=dy-dx/2, l=Math.hypot(wx,wy); P.x=Math.max(.6,Math.min(N-.6,P.x+wx/l*2.5*dt)); P.y=Math.max(.6,Math.min(N-.6,P.y+wy/l*2.5*dt)); if(dx) P.face=Math.sign(dx); }
-  P.cd-=dt; P.atk-=dt; P.hurt-=dt;
-  const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<1.35);
-  if(near.length&&P.cd<=0){ P.cd=.65; P.atk=.45; const t=near[0]; P.face=Math.sign((t.x-t.y)-(P.x-P.y))||1;
-    near.forEach(e=>{ e.hp-=22; e.hit=.15; const l=Math.hypot(e.x-P.x,e.y-P.y)||1; e.x+=(e.x-P.x)/l*.35; e.y+=(e.y-P.y)/l*.35;
-      for(let i=0;i<8;i++) FX.push({x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6}); }); }
-  E.forEach(e=>{ const m=MON[e.type], ex=P.x-e.x, ey=P.y-e.y, d=Math.hypot(ex,ey)||1; e.hit-=dt; e.cd-=dt;
-    if(e.at!=null){ e.at+=dt; if(!e.done&&e.at>=m.hit){ e.done=true; if(d<=m.reach+.4){ P.hp-=e.dmg; P.hurt=.25; } }
-      if(e.at>=total(m.atk)){ e.at=null; e.cd=.6; } }
-    else { e.face=Math.sign(ex-ey)||1; if(d>m.reach){ e.x+=ex/d*e.spd*dt; e.y+=ey/d*e.spd*dt; } else if(e.cd<=0){ e.at=0; e.done=false; } }
-    E.forEach(o=>{ const a=e.x-o.x, b=e.y-o.y, q=Math.hypot(a,b); if(o!==e&&q<.6&&q>0){ e.x+=a/q*dt; e.y+=b/q*dt; } }); });
-  const n=E.length; E=E.filter(e=>e.hp>0); kills+=n-E.length;
-  FX.forEach(f=>{ f.t-=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.z=Math.max(0,f.z+f.vz*dt); f.vz-=300*dt; }); FX=FX.filter(f=>f.t>0);
-  spawnT-=dt; if(left>0&&spawnT<=0){ spawn(); left--; spawnT=Math.max(.25,1-wave*.06); }
-  if(!left&&!E.length){ wave++; left=6+wave*4; spawnT=1.5; P.hp=Math.min(100,P.hp+25); }
-  if(P.hp<=0){ on=false; $("box").style.display="grid"; $("txt").textContent=`Duše padla ve vlně ${wave}. Poražených: ${kills}.`; $("go").textContent="Vstát znovu"; }
+ let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+ if(mouse){dx=mouse.x-W/2;dy=mouse.y-H/2;if(Math.hypot(dx,dy)<20)dx=dy=0}
+ const set=playerSet(),block=set.animations.block,guardWanted=!!block&&(keys.Space||guardTouch);
+ const a=P.attack;
+ if(P.guard){
+  if(guardWanted){if(!P.guard.release)P.guard.t=Math.min(.221,P.guard.t+dt)}
+  else{if(!P.guard.release){P.guard.release=true;P.guard.t=Math.max(.48,P.guard.t)}}
+  if(P.guard.release){P.guard.t+=dt;if(P.guard.t>=.70)P.guard=null}
+ }else if(guardWanted&&!a)P.guard={t:0,release:false};
+ P.mv=false;
+ if(dx||dy){const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy),speed=P.guard?1.15:2.5;P.mv=move(P,wx/l*speed*dt,wy/l*speed*dt);if(dx&&!a&&!P.guard)P.face=Math.sign(dx)}
+ P.cd-=dt;P.hurt-=dt;
+ if(a){
+  const cfg=set.animations.attack;a.t+=dt;
+  if(!a.fx&&a.t>=cfg.vfx.start_ms/1000){a.fx=true;startVfx(cfg.vfx.effect,P.x,P.y,a.side,cfg.vfx.offset_from_pivot_px[a.side])}
+  if(!a.hit&&a.t>=cfg.hit_event.time_ms/1000){a.hit=true;strike(a)}
+  if(a.t>=cfg.duration/1000){P.attack=null;P.cd=.08}
+ }else if(!P.guard&&!guardWanted&&P.cd<=0){
+  const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<weaponStats[P.weapon].reach&&lineFree(P,e,e.type==='bat'));
+  if(near.length){const t=near.reduce((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?a:b);P.face=Math.sign((t.x-t.y)-(P.x-P.y))||P.face;P.attack={t:0,side:P.face<0?'left':'right',hit:false,fx:false}}
+ }
+ flowT-=dt;if(flowT<=0){updateFlow();flowT=.18}
+ E.forEach(e=>{
+  if(e.hp<=0)return;const m=D.enemies[e.type],reach=monBase[e.type][3],ex=P.x-e.x,ey=P.y-e.y,d=Math.hypot(ex,ey)||.00001;e.hit-=dt;e.cd-=dt;e.mv=false;
+  if(e.at!=null){e.at+=dt;
+   if(!e.done&&e.at>=m.animations.attack.hit_event.at_ms/1000){e.done=true;if(d<=reach+.4&&lineFree(e,P,e.type==='bat')){
+    const guarding=P.guard&&!P.guard.release&&P.guard.t>=.22;P.hp-=e.dmg*(guarding?.25:1);P.hurt=guarding?.07:.25;
+    if(guarding){const side=P.face<0?'left':'right';startVfx('shield_impact',P.x,P.y,side,[P.face*18,-25])}
+   }}
+   if(e.at>=m.animations.attack.duration/1000){e.at=null;e.cd=.6}
+  }else{
+   e.face=Math.sign(ex-ey)||e.face;
+   if(d>reach||!lineFree(e,P,e.type==='bat')){const t=enemyTarget(e),dx=t.x-e.x,dy=t.y-e.y,len=Math.hypot(dx,dy)||1;e.mv=move(e,dx/len*e.spd*dt,dy/len*e.spd*dt,e.type==='bat')}
+   else if(e.cd<=0){e.at=0;e.done=false}
+  }
+  E.forEach(o=>{const a=e.x-o.x,b=e.y-o.y,q=Math.hypot(a,b);if(o!==e&&q<.58&&q>0)move(e,a/q*dt,b/q*dt,e.type==='bat')})
+ });
+ const n=E.length;E=E.filter(e=>e.hp>0);kills+=n-E.length;
+ FX.forEach(f=>{if(f.kind==='sprite')f.t+=dt;else{f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z=Math.max(0,f.z+f.vz*dt);f.vz-=300*dt}});
+ FX=FX.filter(f=>f.kind==='sprite'?f.t<D.vfx[f.name].duration/1000:f.t>0);
+ spawnT-=dt;if(left>0&&spawnT<=0){spawn();left--;spawnT=Math.max(.25,1-wave*.06)}
+ if(!left&&!E.length){wave++;left=6+wave*4;spawnT=1.5;P.hp=Math.min(100,P.hp+25)}
+ if(P.hp<=0){on=false;$("box").style.display="grid";$("txt").textContent="Duše padla ve vlně "+wave+". Poražených: "+kills+".";$("go").textContent="Vstát znovu";$("guard").classList.remove("show");guardTouch=false}
 }
-function actor(x,y,f,face,h,flash){ const p=iso(x,y); g.fillStyle="#0008"; g.beginPath(); g.ellipse(p.x,p.y,13,6,0,0,7); g.fill(); if(!f) return;
-  const k=h/(f.ref||f.h); g.save(); g.translate(p.x,p.y+3); g.scale(face<0?-1:1,1); if(flash) g.filter="brightness(3)"; g.drawImage(f.i,f.x,f.y,f.w,f.h,-f.w*k/2,-f.h*k,f.w*k,f.h*k); g.restore(); }
-const tile=(img,k,w,h,x,y)=>img&&g.drawImage(img,k*w,0,w,h,Math.round(x),Math.round(y),w,h);
+function shadow(p,w=13,h=6){g.fillStyle="#0007";g.beginPath();g.ellipse(p.x,p.y,w,h,0,0,Math.PI*2);g.fill()}
+function drawEnemy(e){
+ const p=iso(e.x,e.y),m=D.enemies[e.type],a=e.at!=null?m.animations.attack:m.animations.walk;
+ shadow(p,13,6);const flying=e.type==='bat',time=e.at!=null?e.at:(flying||e.mv?(T+e.seed)%te(a.frames):0),f=frameAt(a.frames,time);
+ const [px,py]=m.pivot;g.save();g.translate(Math.round(p.x),Math.round(p.y-(flying?27:0)));g.scale(e.face<0?-1:1,1);if(e.hit>0)g.filter="brightness(2.5)";
+ frameSheet(a.sheet,f,64,64,-px,-py);g.restore()
+}
+function drawPlayer(){
+ const p=iso(P.x,P.y),set=playerSet(),s=P.face<0?'left':'right';shadow(p);
+ let a,t,side=s;
+ if(P.attack){a=set.animations.attack;t=P.attack.t;side=P.attack.side}
+ else if(P.guard){a=set.animations.block;t=P.guard.t}
+ else{a=set.animations[P.mv?'walk':'idle'];t=T%te(a.frames)}
+ const [px,py]=set.pivot[side];heroSheet(a,side,t,p,px,py,P.hurt>0)
+}
+function drawVfx(f){
+ const p=iso(f.x,f.y);if(f.kind==='sprite'){
+  const v=D.vfx[f.name],[px,py]=v.pivot[f.side];heroSheet(v,f.side,f.t,{x:p.x+f.offset[0],y:p.y+f.offset[1]},px,py,false)
+ }else{g.fillStyle=f.c;g.fillRect(p.x,p.y-f.z,2,2)}
+}
+function drawTorch(t,i){const p=torchPos(t),n=Math.floor(T*1000/p.a.frame_ms+i)%6;frameSheet(p.a.sheet,n,24,48,p.x,p.y)}
 function draw(){
-  g.setTransform(1,0,0,1,0,0); g.fillStyle="#050308"; g.fillRect(0,0,W,H);
-  const c=iso(P.x,P.y); g.setTransform(S,0,0,S,W/2-c.x*S,H/2-c.y*S); g.imageSmoothingEnabled=false;
-  for(let x=0;x<N;x++) for(let y=0;y<N;y++){ const p=iso(x,y); tile(A.floor,(x*7+y*13+x*y)%11<8?(x+y)%2:2+(x%2),64,32,p.x-32,p.y); }
-  for(let i=0;i<N;i++){ const a=iso(i,-1), b=iso(-1,i); tile(A.wall,0,64,96,a.x-32,a.y-64); tile(A.wall,0,64,96,b.x-32,b.y-64); }
-  const torches=[]; for(let i=2;i<N;i+=4) torches.push(iso(i+.5,0),iso(0,i+.5));
-  torches.forEach((p,i)=>tile(A.torch,(T*9+i|0)%4,16,32,p.x-8,p.y-56));
-  [...E,P].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(a=>{
-    if(a===P){ const sides=P.atk>0?hero.attack:P.mv?hero.walk:hero.idle, own=P.face<0?sides?.left:sides?.right, set=own||sides?.left||sides?.right; if(set){ const i=P.atk>0?Math.min(set.length-1,(1-P.atk/.45)*set.length|0):(T*(P.mv?6.5:4)|0)%set.length; actor(P.x,P.y,set[i],own?1:P.face,56,P.hurt>0); }
-      if(P.atk>0){ const p=iso(P.x,P.y); g.strokeStyle=`rgba(255,230,170,${P.atk*3})`; g.lineWidth=3; g.beginPath(); g.ellipse(p.x,p.y-12,42,22,0,P.face>0?-1.2:1.9,P.face>0?1.2:4.3); g.stroke(); } }
-    else monster(a); });
-  FX.forEach(f=>{ const p=iso(f.x,f.y); g.fillStyle=f.c; g.fillRect(p.x,p.y-f.z,2,2); });
-  g.globalCompositeOperation="lighter";
-  torches.forEach((p,i)=>{ [40,26,14].forEach(r=>{ g.fillStyle="rgba(255,110,30,.07)"; g.beginPath(); g.arc(p.x,p.y-42,r+Math.sin(T*8+i)*2,0,7); g.fill(); }); });
-  g.globalCompositeOperation="source-over"; g.setTransform(1,0,0,1,0,0);
-  const v=g.createRadialGradient(W/2,H/2,60*S,W/2,H/2,240*S); v.addColorStop(0,"#0000"); v.addColorStop(1,"rgba(2,1,5,.93)"); g.fillStyle=v; g.fillRect(0,0,W,H);
-  g.fillStyle="#000a"; g.fillRect(12,12,204,22); g.fillStyle="#9d1620"; g.fillRect(14,14,Math.max(0,P.hp)*2,18);
-  g.fillStyle="#e6d6ae"; g.font="16px Georgia"; g.fillText(`Život ${Math.max(0,Math.ceil(P.hp))}   Vlna ${wave}   Zabití ${kills}`,14,54);
+ if(!ready)return;
+ g.setTransform(1,0,0,1,0,0);g.fillStyle="#100e17";g.fillRect(0,0,W,H);
+ const c=iso(P?P.x:8,P?P.y:8),tx=Math.round(W/2-c.x*S),ty=Math.round(H/2-c.y*S);
+ g.setTransform(S,0,0,S,tx,ty);g.imageSmoothingEnabled=false;
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++)atlasDraw('floor',floorMap[x][y],x,y);
+ for(const d of decals)atlasDraw('decals',d.a,d.x,d.y);
+ const layers=objects.map(o=>({depth:o.x+o.y,order:0,draw:()=>atlasDraw(o.group,o.name,o.x,o.y)}));
+ torches.forEach((t,i)=>layers.push({depth:t.x+t.y,order:1,draw:()=>drawTorch(t,i)}));
+ for(const e of E)layers.push({depth:e.x+e.y,order:2,draw:()=>drawEnemy(e)});
+ if(P)layers.push({depth:P.x+P.y,order:2,draw:drawPlayer});
+ layers.sort((a,b)=>a.depth-b.depth||a.order-b.order).forEach(a=>a.draw());FX.forEach(drawVfx);
+ // Ambient darkness is calculated separately from the artwork.
+ g.globalCompositeOperation="source-over";g.setTransform(1,0,0,1,0,0);
+ const darkness=g.createRadialGradient(W/2,H/2,36*S,W/2,H/2,250*S);darkness.addColorStop(0,"rgba(7,4,11,.05)");darkness.addColorStop(.55,"rgba(7,4,11,.35)");darkness.addColorStop(1,"rgba(4,2,8,.78)");g.fillStyle=darkness;g.fillRect(0,0,W,H);
+ // Local torch and lantern light. Glows are independent of texture files.
+ function glow(x,y,r,alpha){const grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,"rgba(255,154,66,"+alpha+")");grad.addColorStop(.35,"rgba(255,116,39,"+(alpha*.35)+")");grad.addColorStop(1,"rgba(255,116,39,0)");g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2)}
+ g.globalCompositeOperation="screen";
+ torches.forEach((t,i)=>{const p=torchPos(t),x=tx+(p.x+p.a.flame[0])*S,y=ty+(p.y+p.a.flame[1])*S;glow(x,y,(p.a.radius*.75+Math.sin(T*8+i)*2)*S,.24)});
+ if(P)glow(tx+(c.x+P.face*8)*S,ty+(c.y-22)*S,65*S,.22);
+ g.globalCompositeOperation="source-over";
+ if(on&&P){
+ g.fillStyle="#100a12e8";g.fillRect(12,12,230,58);g.strokeStyle="#66534d";g.strokeRect(12.5,12.5,229,57);
+ g.fillStyle="#31232b";g.fillRect(23,24,208,13);g.fillStyle="#a52d2d";g.fillRect(23,24,208*Math.max(0,P.hp)/100,13);
+ g.fillStyle="#e6d6ae";g.font="14px Georgia";g.fillText("Život "+Math.max(0,Math.ceil(P.hp))+"   Vlna "+wave+"   Zabití "+kills,23,56);
+ }
 }
-let last=performance.now();
-function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt; if(on) update(dt); if(P) draw(); requestAnimationFrame(loop); }
-init(); requestAnimationFrame(loop);
+let last=performance.now();function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;if(on)update(dt);if(ready)draw();requestAnimationFrame(loop)}
+init();requestAnimationFrame(loop);
 </script></body></html>
