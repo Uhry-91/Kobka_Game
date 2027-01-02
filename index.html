@@ -26,15 +26,24 @@
 .eyebrow{font:11px system-ui;text-transform:uppercase;letter-spacing:1.5px;color:#c59b67;margin:0 0 9px}.modalPanel h2{font:36px Georgia;color:#e3bd89;margin:0 0 8px}.modalPanel p:not(.eyebrow){font:13px/1.5 system-ui;color:#b9ac9d}.choiceGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}.upgradeCard{display:flex;flex-direction:column;gap:12px;text-align:left;margin:0;padding:18px 14px;background:#282027;border:1px solid #665247;min-height:145px;font:13px/1.45 system-ui;color:#d4c7b9}.upgradeCard .upgradeKind{font:11px system-ui;color:#bd9c75}.upgradeCard strong{font:21px Georgia;color:#e8d2b4}.upgradeCard:hover:not(:disabled){background:#3e2e31;border-color:#ca9d61}.stats{display:grid;grid-template-columns:1fr auto;font:13px system-ui;text-align:left;gap:0;margin:20px 0}.stats dt,.stats dd{margin:0;padding:9px 0;border-bottom:1px solid #45363a}.stats dt{color:#bbaa9b}.stats dd{color:#efc997;font-variant-numeric:tabular-nums}.secondary{background:#282127;border-color:#665247}
 @media(max-width:600px){#hud{width:172px;padding:9px 10px;top:8px;left:8px;font-size:11px}.hudHead{font-size:13px;margin-bottom:5px}.barHead{font-size:10px}.hudFoot{margin-top:7px}.corner{top:8px;right:8px}.choiceGrid{grid-template-columns:1fr;gap:8px;margin-top:12px}.upgradeCard{min-height:0;padding:12px;gap:6px}.upgradeCard strong{font-size:19px}.modalPanel{padding:18px}.modalPanel h2{font-size:29px}#camp{right:8px;bottom:60px;padding:10px;width:min(310px,calc(100vw - 16px))}#guard{bottom:8px;right:8px}#lootToast{bottom:28%;font-size:12px}}
 
+
+html,body{touch-action:auto}#c{touch-action:none}#panel,.invPanel{touch-action:pan-y}#panel{box-sizing:border-box;max-height:calc(100vh - 44px);overflow:auto}.helmSelect{margin-top:9px;display:grid;grid-template-columns:90px 1fr;align-items:center;text-align:left;gap:7px}.helmSelect select{width:100%;margin:0}
+.mana #manaBar{height:100%;width:100%;background:#596e9d}
+#abilityBar{position:fixed;bottom:15px;left:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 130px);z-index:5}
+#abilityBar button{width:auto;margin:0;padding:8px 11px;font-size:12px;background:#1f1820ed;border-color:#75604b}#abilityBar button:disabled{opacity:.52}
+.invPanel{text-align:left;max-height:calc(100vh - 32px);overflow:auto}.invPanel h2{font-size:30px}
+.invGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.invSlot{border:1px solid #55443b;padding:10px;background:#160f15}.invSlot h3{margin:0 0 7px;font:16px Georgia;color:#d4ad7e}
+.invItem{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 9px;background:#26202a;border:1px solid #5b514a;color:#c7beb3}.invItem strong,.invItem span{display:block}.invItem strong{font:13px Georgia}.invItem span{font:10px system-ui;margin-top:3px;color:#b1a69a}.invItem.worn{border-color:#6f7a60}.invItem.rare{border-color:#79658e;color:#dbbce9}.invItem.active{border-color:#bd985f;background:#32261e;opacity:1}.invPanel #closeInventory{margin-top:14px}
+@media(max-width:600px){.invGrid{grid-template-columns:1fr;gap:7px}.invPanel{padding:16px}.helmSelect{grid-template-columns:60px 1fr}#abilityBar{bottom:8px;left:8px;max-width:calc(100vw - 100px)}#abilityBar button{font-size:10px;padding:8px 6px}}
 </style></head>
 <body><canvas id="c" aria-label="Kobka: Čistá duše" tabindex="0"></canvas>
 <div id="box"><div id="panel"><h1>Kobka</h1><p id="txt">Temný nekromant uvěznil válečnici, jejíž duše byla pro jeho svět příliš čistá. Nedokázal ji zlomit. Teď na tebe posílá své služebníky. Dostaň se ven.</p>
-<div class="choose"><div><label for="gender">Postava</label><select id="gender"><option value="female">Žena</option><option value="male">Muž</option></select></div><div><label for="weapon">Výzbroj</label><select id="weapon"><option value="sword_shield">Meč + štít</option><option value="onehand_axe_shield">Sekera + štít</option><option value="twohand_sword">Obouruční meč</option><option value="twohand_axe">Obouruční sekera</option></select></div></div>
-<p class="help">WASD / šipky nebo drž myš. Automatický útok · Mezerník: štít · Shift: úskok · Esc: pauza · F2: diagnostika.</p><button id="go" disabled>Načítám sprity…</button><p id="record"></p></div></div>
+<div class="choose"><div><label for="gender">Postava</label><select id="gender"><option value="female">Žena</option><option value="male">Muž</option></select></div><div><label for="weapon">Výzbroj</label><select id="weapon"><option value="sword_shield">Meč + štít</option><option value="onehand_axe_shield">Sekera + štít</option><option value="twohand_sword">Obouruční meč</option><option value="twohand_axe">Obouruční sekera</option><option value="bow">Luk</option><option value="crossbow">Kuše</option><option value="staff">Magická hůl</option></select></div></div>
+<div class="helmSelect"><label for="helmet">Přilba</label><select id="helmet"><option value="bare">Bez přilby</option><option value="helm_iron">Železná přilba</option></select></div><p class="help">WASD / šipky nebo drž myš · Automatický útok · Shift: kotoul · X: úskok · Mezerník: štít · Q: schopnost · E: léčení hole · I: výbava · Esc: pauza</p><button id="go" disabled>Načítám sprity…</button><p id="record"></p></div></div>
 <div id="hud" hidden aria-label="Stav postavy">
   <div class="hudHead"><strong id="levelText">Úroveň 1</strong><span id="waveText">Vlna 1</span></div>
   <div class="barHead"><span>Život</span><strong id="hpText">100 / 100</strong></div><div class="meter"><div id="hpBar"></div></div>
-  <div class="barHead"><span>Zkušenosti</span><strong id="xpText">0 / 26</strong></div><div class="meter xp"><div id="xpBar"></div></div>
+  <div id="manaWrap" hidden><div class="barHead"><span>Mana</span><strong id="manaText">60 / 60</strong></div><div class="meter mana"><div id="manaBar"></div></div></div><div class="barHead"><span>Zkušenosti</span><strong id="xpText">0 / 26</strong></div><div class="meter xp"><div id="xpBar"></div></div>
   <div class="hudFoot"><span><span class="goldMark">●</span> <b id="goldText">0</b> zl.</span><span><b id="killText">0</b> padlých</span></div>
   <div id="enemiesText">10 nepřátel</div>
 </div>
@@ -42,6 +51,8 @@
 <section id="mapHud" hidden aria-label="Mapa kobky"><div id="roomName">Hrobka</div><canvas id="minimap" width="120" height="120" aria-label="Minimapa kobky"></canvas><div id="dashState">Úskok připraven</div></section>
 <button id="dashButton" hidden aria-label="Úskok">Úskok</button>
 <div id="lootToast" role="status"></div>
+<div id="abilityBar" hidden><button id="invButton">I · Výbava</button><button id="skillButton">Q · Úder štítem</button><button id="healButton" hidden>E · Léčení</button></div>
+<div id="inventoryModal" class="overlay" hidden><div class="modalPanel invPanel"><h2>Výbava</h2><p id="inventoryStats"></p><div id="inventorySlots" class="invGrid"></div><button id="closeInventory">Zpět do kobky · I</button></div></div>
 <section id="camp" hidden aria-label="Odměny mezi vlnami"><div><h2 id="campTitle"></h2><p id="campDesc"></p></div>
 <div class="shop">
 <button id="buy_heal" class="shopCard"><strong>Lektvar</strong><span>+28 života</span><span class="price">10 zl.</span></button>
@@ -53,6 +64,8 @@
 
 <button id="guard" aria-label="Držet štít">Štít</button><pre id="dbg"></pre>
 <script src="assets/kobka_data.js"></script>
+<script src="assets/kobka_v11/anchors.js"></script>
+<script src="assets/kobka_v11/expansion.js"></script>
 <script>
 "use strict";
 const D=KOBKA_DATA, $=id=>document.getElementById(id), cv=$("c"), g=cv.getContext("2d",{alpha:false});
@@ -65,15 +78,16 @@ let log="",ready=false;
 const N=30,TILE=64,iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
 let P=null,E=[],FX=[],wave=0,kills=0,spawnT=1,left=0,on=false,mouse=null,T=0,guardTouch=false,flow=[],flowT=0;
 const originalStory=$("txt").textContent;
-const weaponStats={sword_shield:{dmg:22,reach:1.35},onehand_axe_shield:{dmg:25,reach:1.35},twohand_sword:{dmg:29,reach:1.5},twohand_axe:{dmg:34,reach:1.5}};
+const weaponStats={sword_shield:{dmg:22,reach:1.35},onehand_axe_shield:{dmg:25,reach:1.35},twohand_sword:{dmg:29,reach:1.5},twohand_axe:{dmg:34,reach:1.5},...RANGED_STATS};
+for(const gd of Object.values(D.players))for(const id of Object.keys(RANGED_STATS))gd[id]=rangedSet(id);
 const monBase={skeleton:[30,1.5,8,1.05],ghoul:[55,1.1,13,1],bat:[18,2.6,5,.9]};
 const playerSet=()=>D.players[P?P.gender:$("gender").value][P?P.weapon:$("weapon").value];
 const load=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 function gather(v,paths){if(typeof v==="string"&&v.endsWith(".png"))paths.add(v);else if(v&&typeof v==="object")Object.values(v).forEach(x=>gather(x,paths))}
 async function init(){
- const paths=new Set([LOOT_SHEET]);gather(D,paths);
+ const paths=new Set([LOOT_SHEET,...EXTRA_ASSETS]);gather(D,paths);
  await Promise.all([...paths].map(async src=>{const img=await load(src);if(img)A[src]=img;else log+="CHYBÍ "+src+"\n"}));
- $("dbg").textContent="KOBKA – VERZE 10\nNačteno "+Object.keys(A).length+"/"+paths.size+" obrázků\n"+log;
+ $("dbg").textContent="KOBKA – VERZE 11\nNačteno "+Object.keys(A).length+"/"+paths.size+" obrázků\n"+log;
  if(log){$("dbg").style.display="block";$("txt").textContent="Některá grafika chybí. Zkontroluj, zda je obsah ZIPu nahraný do správné složky."; $("go").textContent="Chybí soubory";return}
  ready=true;$("go").disabled=false;$("go").textContent="Probudit se";$("record").textContent=best.wave?"Rekord: vlna "+best.wave+" • "+best.kills+" padlých":"";draw();
 }
@@ -155,7 +169,7 @@ function drawMap(){
  const c=$('minimap'),m=c.getContext('2d');const u=4;
  m.clearRect(0,0,c.width,c.height);m.fillStyle='#100c13';m.fillRect(0,0,c.width,c.height);
  for(const k of ground){const [x,y]=k.split(',').map(Number);m.fillStyle=blocked.has(k)?'#3f363f':'#74656a';m.fillRect(x*u,y*u,u-1,u-1)}
- for(const d of drops){m.fillStyle=d.kind==='gold'?'#d9aa58':'#c75154';m.fillRect(Math.round(d.x*u),Math.round(d.y*u),2,2)}
+ for(const d of drops){m.fillStyle=d.kind==='gold'?'#d9aa58':d.kind==='gear'?'#af8bbd':'#c75154';m.fillRect(Math.round(d.x*u),Math.round(d.y*u),2,2)}
  for(const e of E){m.fillStyle=e.elite?'#b66dda':'#aa4a49';m.fillRect(Math.round(e.x*u),Math.round(e.y*u),3,3)}
  if(P){m.fillStyle='#f0dbab';m.fillRect(Math.round(P.x*u)-1,Math.round(P.y*u)-1,4,4)}
 }
@@ -196,17 +210,17 @@ const SHOP=[
  {id:'sharpen',name:'Brousek',desc:'+6 % základního poškození (strop 220 %)',cost:()=>18+wave*5,apply:p=>p.power=Math.min(2.2,p.power+.06),allowed:p=>p.power<2.2-.001},
  {id:'talisman',name:'Amulet',desc:'+8 maximum života (strop 220)',cost:()=>20+wave*4,apply:p=>{const add=Math.min(8,220-p.maxHp);p.maxHp+=add;p.hp=Math.min(p.maxHp,p.hp+add)},allowed:p=>p.maxHp<220}
 ];
-function bestRead(){try{const v=JSON.parse(localStorage.getItem('kobka_best_v10')||'{}');return {wave:Math.max(0,Number(v.wave)||0),kills:Math.max(0,Number(v.kills)||0)}}catch{return {wave:0,kills:0}}}
+function bestRead(){try{const v=JSON.parse(localStorage.getItem('kobka_best_v11')||'{}');return {wave:Math.max(0,Number(v.wave)||0),kills:Math.max(0,Number(v.kills)||0)}}catch{return {wave:0,kills:0}}}
 let best=bestRead();
-function saveBest(){const cleared=rest?wave:Math.max(0,wave-1);best={wave:Math.max(best.wave,cleared),kills:Math.max(best.kills,kills)};try{localStorage.setItem('kobka_best_v10',JSON.stringify(best))}catch{}$("record").textContent=best.wave?'Rekord: vlna '+best.wave+' • '+best.kills+' padlých':''}
+function saveBest(){const cleared=rest?wave:Math.max(0,wave-1);best={wave:Math.max(best.wave,cleared),kills:Math.max(best.kills,kills)};try{localStorage.setItem('kobka_best_v11',JSON.stringify(best))}catch{}$("record").textContent=best.wave?'Rekord: vlna '+best.wave+' • '+best.kills+' padlých':''}
 function resetProgress(){
  Object.assign(P,{maxHp:100,level:1,xp:0,nextXp:26,gold:0,power:1,haste:1,stride:1,armor:0,reach:0,leech:0,leechReserve:12,magnet:1.15,perks:{},dashT:0,dashCd:0,dashRequest:false,lastDx:Math.SQRT1_2,lastDy:-Math.SQRT1_2,planted:false,walkTime:0});
- drops=[];rest=false;paused=false;pendingLevels=0;levelChoices=[];shopBought={};elitePending=false;lastEliteWave=0;stageTime=0;toastUntil=0;hudTick=0;
+ drops=[];rest=false;paused=false;pendingLevels=0;levelChoices=[];shopBought={};elitePending=false;lastEliteWave=0;stageTime=0;toastUntil=0;hudTick=0;initEquipment();
  $("lootToast").textContent="";$("hud").hidden=false;$("camp").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("topPause").hidden=false;$("mapHud").hidden=false;$("dashButton").hidden=false;
 }
 const damage=()=>Math.round(weaponStats[P.weapon].dmg*P.power);
 const attackReach=()=>weaponStats[P.weapon].reach+P.reach;
-function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);mouse=null;guardTouch=false;if(P)P.dashRequest=false}
+function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);mouse=null;guardTouch=false;if(P){P.dashRequest=false;P.skillRequest=false;P.healRequest=false}}
 function addXP(n){P.xp+=n;
  while(P.xp>=P.nextXp){P.xp-=P.nextXp;P.level++;P.nextXp=Math.round(26+Math.pow(P.level-1,1.22)*15);pendingLevels++}
 }
@@ -249,10 +263,10 @@ function enemyReward(e){
  const heal=Math.max(0,Math.min(P.leech,P.leechReserve,P.maxHp-P.hp));P.hp+=heal;P.leechReserve-=heal;
  if(e.elite)spawnDrop('gold',e.x,e.y,16+wave);
  else if(Math.random()<.72)spawnDrop('gold',e.x,e.y,e.type==='ghoul'?3:2);
- if(e.elite||Math.random()<.105)spawnDrop('potion',e.x+.22,e.y+.08,e.elite?28:15);
+ if(e.elite||Math.random()<.105)spawnDrop('potion',e.x+.22,e.y+.08,e.elite?28:15);lootEquipment(e);
 }
 function collectDrops(dt){
- let gold=0,heal=0;for(const d of drops){
+ let gold=0,heal=0,loot=[];for(const d of drops){
   d.age+=dt;
   const dist=Math.hypot(d.x-P.x,d.y-P.y);
   if(d.age<.22||dist>P.magnet||!lineFree(P,d))continue;
@@ -260,40 +274,47 @@ function collectDrops(dt){
   if(dist>.13){const amount=Math.min(dist,dt*5.5);move(d,(P.x-d.x)/dist*amount,(P.y-d.y)/dist*amount)}
   if(Math.hypot(d.x-P.x,d.y-P.y)<.22){
    if(d.kind==='gold'){P.gold+=d.value;gold+=d.value}
+   else if(d.kind==='gear'){const name=receiveGear(d);if(name)loot.push(name)}
    else{const before=P.hp;P.hp=Math.min(P.maxHp,P.hp+d.value);heal+=P.hp-before}
    d.collected=true;
   }
  }
  drops=drops.filter(d=>!d.collected);
- if(gold||heal)toast([gold?'+'+gold+' zlata':'',heal?'+'+Math.round(heal)+' života':''].filter(Boolean).join(' · '));
+ if(gold||heal||loot.length)toast([gold?'+'+gold+' zlata':'',heal?'+'+Math.round(heal)+' života':'',loot.length?'Nalezeno: '+loot.join(', ')+' · I':''].filter(Boolean).join(' · '));
 }
 function drawDrop(d){
- const p=iso(d.x,d.y),y=Math.round(p.y-8-Math.sin(T*2.9+d.seed)*1.1),x=Math.round(p.x);
+ const p=iso(d.x,d.y),x=Math.round(p.x);
+ if(d.kind==='gold'){g.fillStyle='#140d145e';g.fillRect(x-4,Math.round(p.y)-1,8,2);drawEquipmentIcon(7,x,Math.round(p.y)-4);return}
+ const y=Math.round(p.y-8-Math.sin(T*2.9+d.seed)*1.1);
+ if(d.kind==='gear'){
+   g.save();g.fillStyle='#4b36528c';g.beginPath();g.ellipse(x,p.y,8,3,0,0,Math.PI*2);g.fill();
+   const it=ITEMS[d.value];if(it?.icon!=null&&A[GEAR_ATLAS])g.drawImage(A[GEAR_ATLAS],it.icon*40,0,40,40,x-13,y-13,26,26);else{g.fillStyle='#9276a7';g.fillRect(x-3,y-4,6,8);g.fillStyle='#d3b6db';g.fillRect(x-1,y-2,2,4)}
+   g.restore();return
+ }
  g.fillStyle='#140d145e';g.beginPath();g.ellipse(x,p.y,5,2,0,0,Math.PI*2);g.fill();
- const src=d.kind==='gold'?0:24,sz=d.kind==='gold'?17:18;
- if(A[LOOT_SHEET])g.drawImage(A[LOOT_SHEET],src,0,24,24,Math.round(x-sz/2),Math.round(y-sz/2),sz,sz);
+ if(A[LOOT_SHEET])g.drawImage(A[LOOT_SHEET],24,0,24,24,Math.round(x-9),Math.round(y-9),18,18);
 }
 function beginWave(){
- if(!on||pendingLevels||paused)return;
+ if(!on||pendingLevels||paused||inventoryOpen||P.dying)return;
  if(wave>0&&!rest)return;
  rest=false;$("camp").hidden=true;shopBought={};
- wave++;P.leechReserve=Math.floor(P.maxHp*.12);elitePending=wave%5===0;left=6+wave*4;spawnT=1.3;
+ wave++;P.healsLeft=2;P.leechReserve=Math.floor(P.maxHp*.12);elitePending=wave%5===0;left=6+wave*4;spawnT=1.3;
  toast(wave%5===0?'Vlna '+wave+' · elitní nemrtvý':'Vlna '+wave);
  updateHUD(true);
 }
 function endWave(){
  if(rest||!wave||!on)return;
- rest=true;P.attack=null;P.guard=null;P.hp=Math.min(P.maxHp,P.hp+10);shopBought={};
+ rest=true;P.attack=null;P.guard=null;P.skill=null;projectiles=[];P.hp=Math.min(P.maxHp,P.hp+10);shopBought={};
  $("camp").hidden=false;$("campTitle").textContent='Vlna '+wave+' přežita';
  $("campDesc").textContent='Posbírej kořist, posil se a pokračuj, až budeš připraven.';
  saveBest();updateHUD(true);toast('Vlna '+wave+' dokončena');
 }
 function buy(id){
  const it=SHOP.find(s=>s.id===id);
- if(!it||!on||!rest||paused||pendingLevels||shopBought[id]||P.gold<it.cost()||!it.allowed(P))return false;
+ if(!it||!on||!rest||paused||inventoryOpen||P.dying||pendingLevels||shopBought[id]||P.gold<it.cost()||!it.allowed(P))return false;
  P.gold-=it.cost();it.apply(P);shopBought[id]=true;toast(it.name+' zakoupen');updateHUD(true);return true;
 }
-function togglePause(){if(!on||pendingLevels)return;paused=!paused;$("pauseModal").hidden=!paused;clearInput();if(!paused)cv.focus?.();updateHUD(true)}
+function togglePause(){if(!on||pendingLevels||inventoryOpen||P.dying)return;paused=!paused;$("pauseModal").hidden=!paused;clearInput();if(!paused)cv.focus?.();updateHUD(true)}
 function updateHUD(force=false){
  if(!P||!on)return;
  if(!force&&T<hudTick)return;hudTick=T+.12;
@@ -302,38 +323,44 @@ function updateHUD(force=false){
  $("levelText").textContent='Úroveň '+P.level;$("waveText").textContent='Vlna '+Math.max(1,wave);
  $("enemiesText").textContent=rest?'Klid před bojem':(E.length+left)+' nepřátel';$("goldText").textContent=String(P.gold);$("killText").textContent=String(kills);
  $("statDamage").textContent=String(damage());$("statAttack").textContent=(playerSet().animations.attack.duration/1000/P.haste).toFixed(2)+' s';
- $("statArmor").textContent=Math.round(P.armor*100)+' %';$("statSpeed").textContent=(P.stride*100).toFixed(0)+' %';
- $("statReach").textContent=attackReach().toFixed(2);$("statLeech").textContent=P.leech+" / zabití · "+Math.ceil(P.leechReserve)+" zbývá";$("roomName").textContent=roomAt(P.x,P.y).name;$("dashState").textContent=P.dashCd>0?"Úskok "+P.dashCd.toFixed(1)+" s":"Úskok připraven";drawMap();
+ $("statArmor").textContent=Math.round(totalArmor()*100)+' %';$("statSpeed").textContent=(P.stride*100).toFixed(0)+' %';
+ $("statReach").textContent=attackReach().toFixed(2);$("statLeech").textContent=P.leech+" / zabití · "+Math.ceil(P.leechReserve)+" zbývá";$("roomName").textContent=roomAt(P.x,P.y).name;$("dashState").textContent=P.dashCd>0?"Únik "+P.dashCd.toFixed(1)+" s":"Kotoul / úskok připraven";drawMap();
  if(rest){
   for(const s of SHOP){const b=$('buy_'+s.id);b.disabled=!!shopBought[s.id]||P.gold<s.cost()||!s.allowed(P)||pendingLevels>0||paused;b.querySelector('.price').textContent=shopBought[s.id]?'Koupeno':s.cost()+' zl.'}
   $("nextWave").disabled=pendingLevels>0||paused;
  }
- if(T>=toastUntil)$("lootToast").textContent='';
+ updateAbilityHud();if(T>=toastUntil)$("lootToast").textContent='';
 }
 
 function start(){if(!ready)return;
  P={x:6,y:6,hp:100,face:1,attack:null,guard:null,cd:0,mv:false,hurt:0,gender:$("gender").value,weapon:$("weapon").value};
  E=[];FX=[];wave=kills=left=0;spawnT=1;on=true;flowT=0;clearInput();resetProgress();updateFlow();$("box").style.display="none";$("guard").classList.toggle("show",!!playerSet().animations.block);beginWave();cv.focus?.();
 }
-$("go").onclick=start; $("dashButton").onclick=()=>{requestDash();cv.focus?.()};
+$("go").onclick=start; $("dashButton").onclick=()=>{requestDash('roll');cv.focus?.()};
+$('invButton').onclick=toggleInventory;$('closeInventory').onclick=toggleInventory;$('skillButton').onclick=()=>{requestSkill();cv.focus?.()};$('healButton').onclick=()=>{requestHeal();cv.focus?.()};
 $("topPause").onclick=togglePause;$("resume").onclick=togglePause;$("quit").onclick=()=>finishRun(false);
 $("nextWave").onclick=()=>{beginWave();cv.focus?.()};for(const item of SHOP)$('buy_'+item.id).onclick=()=>{buy(item.id);cv.focus?.()};
 window.addEventListener("keydown",e=>{
  if(e.code==="F2"){e.preventDefault();const d=$("dbg");d.style.display=d.style.display==="block"?"none":"block";return}
  if(!on)return;
  if(pendingLevels){if(["Digit1","Digit2","Digit3"].includes(e.code)){e.preventDefault();chooseUpgrade(Number(e.code.slice(-1))-1)}return}
- if(e.code==="Escape"&&!e.repeat){e.preventDefault();togglePause();return}
- if(paused)return;
- if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!e.repeat){e.preventDefault();requestDash();return}
+ if(P.dying)return;
+ if(e.code==="KeyI"&&!e.repeat){e.preventDefault();toggleInventory();return}
+ if(e.code==="Escape"&&!e.repeat){e.preventDefault();if(inventoryOpen)toggleInventory();else togglePause();return}
+ if(paused||inventoryOpen)return;
+ if(e.code==="KeyQ"&&!e.repeat){e.preventDefault();requestSkill();return}
+ if(e.code==="KeyE"&&!e.repeat){e.preventDefault();requestHeal();return}
+ if(e.code==="KeyX"&&!e.repeat){e.preventDefault();requestDash('dash');return}
+ if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!e.repeat){e.preventDefault();requestDash("roll");return}
  if(rest&&e.code==="Enter"&&!e.repeat){e.preventDefault();beginWave();cv.focus?.();return}
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
  keys[e.code]=true
 });
 window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;mouse=null;guardTouch=false});
-cv.onpointerdown=e=>{if(!on||paused||pendingLevels)return;cv.setPointerCapture?.(e.pointerId);mouse={x:e.clientX,y:e.clientY}};
-cv.onpointermove=e=>{if(on&&!paused&&!pendingLevels&&mouse)mouse={x:e.clientX,y:e.clientY}};cv.onpointerup=cv.onpointercancel=()=>mouse=null;
-$("guard").onpointerdown=e=>{if(!on||paused||pendingLevels)return;guardTouch=true;$("guard").setPointerCapture?.(e.pointerId);e.preventDefault()};$("guard").onpointerup=$("guard").onpointercancel=()=>guardTouch=false;
-function requestDash(){if(on&&!paused&&!pendingLevels&&P.dashCd<=0)P.dashRequest=true}
+cv.onpointerdown=e=>{if(!on||paused||inventoryOpen||P.dying||pendingLevels)return;cv.setPointerCapture?.(e.pointerId);mouse={x:e.clientX,y:e.clientY}};
+cv.onpointermove=e=>{if(on&&!paused&&!inventoryOpen&&!P.dying&&!pendingLevels&&mouse)mouse={x:e.clientX,y:e.clientY}};cv.onpointerup=cv.onpointercancel=()=>mouse=null;
+$("guard").onpointerdown=e=>{if(!on||paused||inventoryOpen||P.dying||pendingLevels)return;guardTouch=true;$("guard").setPointerCapture?.(e.pointerId);e.preventDefault()};$("guard").onpointerup=$("guard").onpointercancel=()=>guardTouch=false;
+function requestDash(mode='roll'){if(on&&!paused&&!inventoryOpen&&!pendingLevels&&!P.dying&&P.dashCd<=0){P.dashRequest=true;P.dashMode=mode}}
 function spawn(){
  // Spawn on reachable cells at a sensible route distance, across rooms if nearby.
  updateFlow();
@@ -347,49 +374,52 @@ function spawn(){
 }
 function startVfx(name,x,y,side,offset){FX.push({kind:'sprite',name,x,y,side,offset,t:0})}
 function strike(attack){
- const stats=weaponStats[P.weapon];
+ const stats=weaponStats[P.weapon];if(isRanged()){launchProjectile(attack);return}
  const maxTargets=P.weapon.startsWith('twohand')?5:3;const near=E.filter(e=>e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<=attackReach()&&lineFree(P,e,e.type==='bat')).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,maxTargets);
  near.forEach((e,i)=>{e.hp-=Math.round(damage()*(i<2?1:.75));e.hit=.15;const l=Math.hypot(e.x-P.x,e.y-P.y)||1;move(e,(e.x-P.x)/l*.35,(e.y-P.y)/l*.35,e.type==='bat');
  for(let i=0;i<8;i++)FX.push({kind:'particle',x:e.x,y:e.y,z:20,vx:Math.random()*2-1,vy:Math.random()*2-1,vz:40+Math.random()*80,c:e.type==="skeleton"?"#d8cfb4":"#a3121c",t:.6})});
 }
 function update(dt){
+ if(P.dying){P.deathT+=dt;P.mv=false;if(P.deathT>.15){FX=[];rings=[];projectiles=[]}if(P.deathT>=.82){P.dead=true;finishRun(true)}return}
+ tickExpansion(dt);
  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
  if(mouse){dx=mouse.x-W/2;dy=mouse.y-H/2;if(Math.hypot(dx,dy)<20)dx=dy=0}
  const set=playerSet(),block=set.animations.block;
  P.dashCd=Math.max(0,P.dashCd-dt);P.dashT=Math.max(0,P.dashT-dt);
  const wantsMove=!!(dx||dy);
  let wx=0,wy=0;if(wantsMove){wx=dx/2+dy;wy=dy-dx/2;const l=Math.hypot(wx,wy);wx/=l;wy/=l;P.lastDx=wx;P.lastDy=wy}
- if(P.dashRequest){P.dashRequest=false;if(P.dashCd<=0){P.dashT=.23;P.dashCd=2.1;P.attack=null;P.guard=null;P.cd=.18;P.planted=false;P.dashDx=P.lastDx;P.dashDy=P.lastDy;P.face=Math.sign(P.dashDx-P.dashDy)||P.face}}
- const guardWanted=!!block&&(keys.Space||guardTouch)&&P.dashT<=0;
+ if(P.dashRequest){P.dashRequest=false;if(P.dashCd<=0){P.dashT=P.dashMode==='dash'?.23:.30;P.dashDuration=P.dashT;P.dashCd=2.1-gearDash();P.attack=null;P.guard=null;P.skill=null;P.stunT=0;P.cd=.18;P.planted=false;P.dashDx=P.lastDx;P.dashDy=P.lastDy;P.face=Math.sign(P.dashDx-P.dashDy)||P.face}}
+ if(P.dashT<=0)beginSpecial();
+ const guardWanted=!!block&&(keys.Space||guardTouch)&&P.dashT<=0&&!P.skill&&P.stunT<=0;
  const a=P.attack,cfg=set.animations.attack,hitTime=cfg.hit_event.time_ms/1000;
  // Only the strike frames (2–3) plant feet; wind-up/recovery use locomotion on move.
  const strikeEnd=hitTime+(cfg.frames[2]+cfg.frames[3])/1000;
- P.planted=!!a&&a.t+dt*P.haste>=hitTime&&a.t<strikeEnd;
+ P.planted=(!!a&&a.t+dt*P.haste>=hitTime&&a.t<strikeEnd)||!!P.skill&&P.skill.t>=.12&&P.skill.t<.30||P.stunT>0;
  if(P.guard){
   if(guardWanted){if(!P.guard.release)P.guard.t=Math.min(.221,P.guard.t+dt)}
   else{if(!P.guard.release){P.guard.release=true;P.guard.t=Math.max(.48,P.guard.t)}}
   if(P.guard.release){P.guard.t+=dt;if(P.guard.t>=.70)P.guard=null}
  }else if(guardWanted&&!a)P.guard={t:0,release:false};
  P.mv=false;
- if(P.dashT>0){P.mv=move(P,P.dashDx*7.7*dt,P.dashDy*7.7*dt);P.planted=false}
+ if(P.dashT>0){const dashSpeed=P.dashMode==='dash'?7.7:5.95;P.mv=move(P,P.dashDx*dashSpeed*dt,P.dashDy*dashSpeed*dt);P.planted=false}
  else if(wantsMove&&!P.planted){const speed=(P.guard?1.15:2.5)*P.stride;P.mv=move(P,wx*speed*dt,wy*speed*dt);if(dx&&!P.guard)P.face=Math.sign(dx)}
  if(P.mv)P.walkTime+=dt*(P.dashT>0?1.85:P.stride);
- P.cd-=dt;P.hurt-=dt;
+ P.cd-=dt;P.hurt-=dt;advanceSpecial(dt);
  if(a){
   a.t+=dt*P.haste;
   // Start visual effect at the stationary hit, not trailing behind a moving wind-up.
-  if(!a.hit&&a.t>=hitTime){a.hit=true;P.face=a.side==='right'?1:-1;startVfx(cfg.vfx.effect,P.x,P.y,a.side,cfg.vfx.offset_from_pivot_px[a.side]);strike(a)}
-  if(a.t>=cfg.duration/1000){P.attack=null;P.planted=false;P.cd=.16}
- }else if(!P.guard&&!guardWanted&&P.cd<=0&&P.dashT<=0&&!rest){
-  const near=E.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<attackReach()&&lineFree(P,e,e.type==='bat'));
-  if(near.length){const t=near.reduce((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?a:b);const face=Math.sign((t.x-t.y)-(P.x-P.y))||P.face;if(!P.mv)P.face=face;P.attack={t:0,side:face<0?'left':'right',hit:false,fx:false}}
+  if(!a.hit&&a.t>=hitTime){a.hit=true;P.face=a.side==='right'?1:-1;if(cfg.vfx)startVfx(cfg.vfx.effect,P.x,P.y,a.side,cfg.vfx.offset_from_pivot_px[a.side]);strike(a)}
+  if(a.t>=cfg.duration/1000){P.attack=null;P.planted=false;P.cd=RANGED_STATS[P.weapon]?.cd||.16}
+ }else if(!P.guard&&!P.skill&&!guardWanted&&P.cd<=0&&P.dashT<=0&&P.stunT<=0&&!rest){
+  const near=E.filter(e=>e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<attackReach()&&lineFree(P,e,isRanged()||e.type==='bat'));
+  if(near.length){const t=near.reduce((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?a:b);const face=Math.sign((t.x-t.y)-(P.x-P.y))||P.face;if(!P.mv)P.face=face;P.attack={t:0,side:face<0?'left':'right',hit:false,fx:false,target:t}}
  }
  flowT-=dt;if(flowT<=0){updateFlow();flowT=.18}
  E.forEach(e=>{
-  if(e.hp<=0)return;const m=D.enemies[e.type],reach=monBase[e.type][3],ex=P.x-e.x,ey=P.y-e.y,d=Math.hypot(ex,ey)||.00001;e.hit-=dt;e.cd-=dt;e.mv=false;
+  if(e.hp<=0)return;const m=D.enemies[e.type],reach=monBase[e.type][3],ex=P.x-e.x,ey=P.y-e.y,d=Math.hypot(ex,ey)||.00001;e.hit-=dt;e.cd-=dt;e.mv=false;e.stunT=Math.max(0,(e.stunT||0)-dt);if(e.stunT>0)return;
   if(e.at!=null){e.at+=dt;
    if(!e.done&&e.at>=m.animations.attack.hit_event.at_ms/1000){e.done=true;if(d<=reach+.4&&lineFree(e,P,e.type==='bat')){
-    const guarding=P.guard&&!P.guard.release&&P.guard.t>=.22;P.hp-=e.dmg*(guarding?.25:1)*(1-P.armor);P.hurt=guarding?.07:.25;
+    const guarding=P.guard&&!P.guard.release&&P.guard.t>=.22;playerHit(e,guarding);
     if(guarding){const side=P.face<0?'left':'right';startVfx('shield_impact',P.x,P.y,side,[P.face*18,-25])}
    }}
    if(e.at>=m.animations.attack.duration/1000){e.at=null;e.cd=.6}
@@ -402,11 +432,11 @@ function update(dt){
   // Enemies never become a hard collider for the hero. Gently displace overlap.
   const sx=e.x-P.x,sy=e.y-P.y,sq=Math.hypot(sx,sy);if(sq<.55){const n=sq||1;move(e,(sq?sx/n:1)*dt*2,(sq?sy/n:0)*dt*2,e.type==='bat')}
  });
- const dead=E.filter(e=>e.hp<=0);E=E.filter(e=>e.hp>0);kills+=dead.length;dead.forEach(enemyReward);collectDrops(dt);
+ updateProjectiles(dt);const dead=E.filter(e=>e.hp<=0);E=E.filter(e=>e.hp>0);kills+=dead.length;dead.forEach(e=>{enemyReward(e);corpses.push({...e,age:0})});collectDrops(dt);
  FX.forEach(f=>{if(f.kind==='sprite')f.t+=dt;else{f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z=Math.max(0,f.z+f.vz*dt);f.vz-=300*dt}});
  FX=FX.filter(f=>f.kind==='sprite'?f.t<D.vfx[f.name].duration/1000:f.t>0);
  if(!rest){spawnT-=dt;if(left>0&&spawnT<=0){if(spawn())left--;spawnT=Math.max(.25,1-wave*.06)}}
- if(P.hp<=0){finishRun(true);return}
+ if(P.hp<=0){P.hp=0;P.dying=true;P.deathT=0;P.attack=null;P.guard=null;P.skill=null;P.dashT=0;P.mv=false;clearInput();updateHUD(true);return}
  if(!left&&!E.length&&!rest)endWave();
  if(pendingLevels>0&&$("levelModal").hidden)displayLevel();
  updateHUD();
@@ -415,31 +445,44 @@ function finishRun(dead){
  if(!on)return;saveBest();on=false;paused=false;clearInput();
  $("box").style.display="grid";$("txt").textContent=(dead?"Duše padla":"Výprava ukončena")+" ve vlně "+wave+". Úroveň "+P.level+" · Poražených "+kills+" · Zlato "+P.gold+".";
  $("go").textContent="Vstát znovu";$("guard").classList.remove("show");
- $("hud").hidden=true;$("camp").hidden=true;$("topPause").hidden=true;$("mapHud").hidden=true;$("dashButton").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("lootToast").textContent="";
+ $("hud").hidden=true;$("camp").hidden=true;$("topPause").hidden=true;$("mapHud").hidden=true;$("dashButton").hidden=true;$("levelModal").hidden=true;$("pauseModal").hidden=true;$("lootToast").textContent="";$("abilityBar").hidden=true;$("inventoryModal").hidden=true;inventoryOpen=false;
 
 }
 function shadow(p,w=13,h=6){g.fillStyle="#0007";g.beginPath();g.ellipse(p.x,p.y,w,h,0,0,Math.PI*2);g.fill()}
 function drawEnemy(e){
- const p=iso(e.x,e.y),m=D.enemies[e.type],a=e.at!=null?m.animations.attack:m.animations.walk;
- shadow(p,13,6);const flying=e.type==='bat',time=e.at!=null?e.at:(flying||e.mv?(T+e.seed)%te(a.frames):0),f=frameAt(a.frames,time);
- const [px,py]=m.pivot;g.save();g.translate(Math.round(p.x),Math.round(p.y-(flying?27:0)));const k=e.elite?1.15:.94;g.scale(e.face<0?-k:k,k);
- // Render-time matte grade across every existing frame: no geometry or timing changes.
- const grade=e.type==='bat'?'saturate(.64) contrast(.84) brightness(.87)':'saturate(.63) contrast(.80) sepia(.09) brightness(.79)';
- g.filter=grade+(e.hit>0?' brightness(1.24)':e.elite?' saturate(1.09)':'');
- frameSheet(a.sheet,f,64,64,-px,-py);g.restore();
- if(e.elite){const h=p.y-77;g.fillStyle="#1b111b";g.fillRect(p.x-21,h,42,4);g.fillStyle="#a65caa";g.fillRect(p.x-20,h+1,40*Math.max(0,e.hp/e.maxHp),2);g.fillStyle="#ead0ee";g.font="7px Georgia";g.textAlign="center";g.fillText("ELITA",p.x,h-3);g.textAlign="start"}
+ const p=iso(e.x,e.y),m=D.enemies[e.type],attacking=e.at!=null,a=attacking?m.animations.attack:m.animations.walk;
+ shadow(p,11,5);const flying=e.type==='bat',time=attacking?e.at:(flying||e.mv?(T+e.seed)%te(a.frames):0),f=frameAt(a.frames,time),row=({skeleton:0,ghoul:2,bat:4})[e.type]+(attacking?0:1);
+ g.save();g.translate(Math.round(p.x),Math.round(p.y-(flying?27:0)));const k=e.elite?1.14:.96;g.scale(e.face<0?-k:k,k);
+ g.filter='saturate(.79) contrast(.92) sepia(.06) brightness(.86)'+(e.hit>0?' brightness(1.07)':'');
+ if(A[ENEMY_ATLAS])g.drawImage(A[ENEMY_ATLAS],f*64,row*64,64,64,-32,flying?-34:-61,64,64);g.restore();
+ if(e.stunT>0){g.fillStyle='#a89272';g.fillRect(Math.round(p.x)-4,Math.round(p.y-55),2,2);g.fillRect(Math.round(p.x)+3,Math.round(p.y-57),2,2)}
+ if(e.elite){const h=p.y-68;g.fillStyle="#1b111b";g.fillRect(p.x-21,h,42,4);g.fillStyle="#a65caa";g.fillRect(p.x-20,h+1,40*Math.max(0,e.hp/e.maxHp),2);g.fillStyle="#ead0ee";g.font="7px Georgia";g.textAlign="center";g.fillText("ELITA",p.x,h-3);g.textAlign="start"}
 }
 let lanternWorld=null;
 function drawPlayer(){
- const p=iso(P.x,P.y),set=playerSet(),s=P.face<0?'left':'right';shadow(p);
- let a,t,side=s,action;
- if(P.attack&&(!P.mv||P.planted)){action='attack';t=P.attack.t;side=P.attack.side}
- else if(P.guard&&!P.mv){action='block';t=P.guard.t}
- else{action=P.mv?'walk':'idle';t=action==='walk'?P.walkTime%te(set.animations.walk.frames):T%te(set.animations.idle.frames)}
- a=set.animations[action];const [px,py]=set.pivot[side];heroSheet(a,side,t,p,px,py,P.hurt>0);
- const frame=frameAt(a.frames,t),coords=LANTERN[P.gender][P.weapon][action][frame],ax=p.x+(side==='right'?coords[0]:63-coords[0])-px,ay=p.y+coords[1]-py;
- lanternWorld={x:ax,y:ay};const radius=6.5+.45*Math.sin(T*5.2);
- g.save();g.globalCompositeOperation="screen";const gl=g.createRadialGradient(ax,ay,.5,ax,ay,radius);gl.addColorStop(0,"rgba(255,185,91,.25)");gl.addColorStop(.4,"rgba(232,137,47,.12)");gl.addColorStop(1,"rgba(255,134,40,0)");g.fillStyle=gl;g.fillRect(ax-radius,ay-radius,radius*2,radius*2);g.restore()
+ const p=iso(P.x,P.y),set=playerSet(),s=P.face<0?'left':'right';shadow(p,P.dead?19:13,P.dead?4:6);
+ let action,t,side=s;
+ if(P.dying||P.dead){drawNewHero(p,'special',P.deathT<.14?4:P.deathT<.30?0:5,side,false);if(P.deathT>=.30)lanternWorld=null}
+ else if(P.dashT>0&&P.dashMode!=='dash'){const f=Math.min(3,Math.floor((1-P.dashT/(P.dashDuration||.30))*4));drawNewHero(p,'special',f,side,false)}
+ else if(P.stunT>0||(P.hurt>0&&!P.mv&&!P.guard&&!P.attack)){drawNewHero(p,'special',4,side,false)}
+ else if(P.skill&&P.skill.kind==='bash'&&(!P.mv||P.planted)){const f=frameAt([90,100,55,60,55,60],P.skill.t);drawNewHero(p,'attack',f,P.skill.side,false,true)}
+ else{
+  if(P.skill&&P.skill.kind!=='bash'&&(!P.mv||P.planted)){action='attack';t=Math.min(.65,P.skill.t*1.9);side=P.skill.side}
+  else if(P.attack&&(!P.mv||P.planted)){action='attack';t=P.attack.t;side=P.attack.side}
+  else if(P.guard&&!P.mv){action='block';t=P.guard.t}
+  else{action=P.mv?'walk':'idle';t=action==='walk'?P.walkTime%te(set.animations.walk.frames):0}
+  // Stable idle: one exact pose, all light flicker is mounted independently.
+  const a=set.animations[action],f=frameAt(a.frames,t);
+  if(isRanged()){drawNewHero(p,action==='attack'?'attack':'walk',action==='idle'?0:f,side)}
+  else{
+   const [px,py]=set.pivot[side],file=a.sheets[side],dx=Math.round(p.x-px),dy=Math.round(p.y-py);
+   heroSheet(a,side,t,p,px,py,false);drawCape(V11_ANCHORS.gearRows[file],f,dx,dy,false);drawGearAt(V11_ANCHORS.headData[file]?.[f],dx,dy,side);
+   const coords=LANTERN[P.gender][P.weapon][action][f];lanternWorld={x:p.x+(side==='right'?coords[0]:63-coords[0])-px,y:p.y+coords[1]-py}
+  }
+ }
+ if(!lanternWorld)return;
+ const {x:ax,y:ay}=lanternWorld,radius=6.4+.22*Math.sin(T*3.1);
+ g.save();g.globalCompositeOperation="screen";const gl=g.createRadialGradient(ax,ay,.5,ax,ay,radius);gl.addColorStop(0,"rgba(255,185,91,.22)");gl.addColorStop(.4,"rgba(232,137,47,.10)");gl.addColorStop(1,"rgba(255,134,40,0)");g.fillStyle=gl;g.fillRect(ax-radius,ay-radius,radius*2,radius*2);g.restore()
 }
 function drawVfx(f){
  const p=iso(f.x,f.y);if(f.kind==='sprite'){
@@ -458,9 +501,9 @@ function draw(){
  const layers=objects.filter(o=>visible(o.x,o.y)).map(o=>({depth:o.x+o.y,order:0,draw:()=>atlasDraw(o.group,o.name,o.x,o.y)}));
  torches.forEach((t,i)=>{if(visible(t.x,t.y))layers.push({depth:t.x+t.y,order:1,draw:()=>drawTorch(t,i)})});
  for(const d of drops)if(visible(d.x,d.y))layers.push({depth:d.x+d.y,order:1.5,draw:()=>drawDrop(d)});
- for(const e of E)if(visible(e.x,e.y))layers.push({depth:e.x+e.y,order:2,draw:()=>drawEnemy(e)});
+ for(const e of corpses)if(visible(e.x,e.y))layers.push({depth:e.x+e.y,order:1.6,draw:()=>drawDeadEnemy(e)});for(const e of E)if(visible(e.x,e.y))layers.push({depth:e.x+e.y,order:2,draw:()=>drawEnemy(e)});
  if(P)layers.push({depth:P.x+P.y,order:2,draw:drawPlayer});
- layers.sort((a,b)=>a.depth-b.depth||a.order-b.order).forEach(a=>a.draw());FX.forEach(drawVfx);
+ layers.sort((a,b)=>a.depth-b.depth||a.order-b.order).forEach(a=>a.draw());FX.forEach(drawVfx);projectiles.forEach(drawProjectile);rings.forEach(drawRing);
  // Ambient darkness is calculated separately from the artwork.
  g.globalCompositeOperation="source-over";g.setTransform(1,0,0,1,0,0);
  const darkness=g.createRadialGradient(W/2,H/2,36*S,W/2,H/2,250*S);darkness.addColorStop(0,"rgba(7,4,11,.05)");darkness.addColorStop(.55,"rgba(7,4,11,.35)");darkness.addColorStop(1,"rgba(4,2,8,.78)");g.fillStyle=darkness;g.fillRect(0,0,W,H);
@@ -472,6 +515,6 @@ function draw(){
  g.globalCompositeOperation="source-over";
 
 }
-let last=performance.now();function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;if(on&&!paused&&!pendingLevels)update(dt);if(ready)draw();requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;if(on&&!paused&&!inventoryOpen&&(!pendingLevels||P.dying))update(dt);if(ready)draw();requestAnimationFrame(loop)}
 init();requestAnimationFrame(loop);
 </script></body></html>
