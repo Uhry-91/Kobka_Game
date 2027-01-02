@@ -2,7 +2,9 @@
    All new artwork is original; base melee sprite sheets remain unchanged. */
 const V11ROOT='assets/kobka_v11/';
 const ENEMY_ATLAS=V11ROOT+'enemies.png', HERO_ATLAS=V11ROOT+'heroes.png', GEAR_ATLAS=V11ROOT+'equipment.png', CAPE_ATLAS=V11ROOT+'cape_layers.png';
-const EXTRA_ASSETS=[ENEMY_ATLAS,HERO_ATLAS,GEAR_ATLAS,CAPE_ATLAS];
+const ENEMY_DEATH_ATLAS=V11ROOT+'enemy_death.png';
+const EXTRA_ASSETS=[ENEMY_ATLAS,HERO_ATLAS,GEAR_ATLAS,CAPE_ATLAS,ENEMY_DEATH_ATLAS];
+const ENEMY_DEATH_FRAMES=[95,100,110,115,130,130],CORPSE_LIFE=2.45;
 const RANGED_STATS={bow:{dmg:19,reach:5.5,speed:9,cd:.22},crossbow:{dmg:33,reach:6.1,speed:12,cd:.32},staff:{dmg:23,reach:5.0,speed:6.8,cd:.24}};
 const WEAPON_NAMES={sword_shield:'Meč a štít',onehand_axe_shield:'Sekera a štít',twohand_sword:'Obouruční meč',twohand_axe:'Obouruční sekera',bow:'Luk',crossbow:'Kuše',staff:'Magická hůl'};
 const HANDS=[[[42,41],[45,38],[40,38],[44,38],[44,39],[42,39]],[[44,38],[40,34],[45,30],[53,30],[45,38],[42,39]],[[47,49],[44,44],[48,41],[48,53],[44,32],[49,52]],[[42,39],[46,38],[41,38],[44,38],[45,38],[41,39]],[[44,39],[40,35],[42,28],[51,27],[45,39],[43,39]],[[46,49],[44,45],[49,40],[49,53],[44,32],[50,51]]];
@@ -139,7 +141,7 @@ function updateProjectiles(dt){
  }
  projectiles=projectiles.filter(p=>!p.dead);
  for(const r of rings)r.t+=dt;rings=rings.filter(r=>r.t<r.life);
- for(const e of corpses)e.age+=dt;corpses=corpses.filter(e=>e.age<1.6);
+ for(const e of corpses)e.age+=dt;corpses=corpses.filter(e=>e.age<CORPSE_LIFE);
 }
 function tickExpansion(dt){
  P.mana=Math.min(60,P.mana+dt*4);P.skillCd=Math.max(0,P.skillCd-dt);P.healCd=Math.max(0,P.healCd-dt);P.stunT=Math.max(0,P.stunT-dt);P.stunCd=Math.max(0,P.stunCd-dt);
@@ -156,9 +158,15 @@ function drawProjectile(p){
 }
 function drawRing(r){const p=iso(r.x,r.y);const u=Math.min(1,r.t/r.life);g.save();g.globalAlpha=(1-u)*.74;g.strokeStyle=r.c;g.lineWidth=1.4;g.beginPath();g.ellipse(p.x,p.y,Math.max(3,32*r.r*u),Math.max(1.5,16*r.r*u),0,0,Math.PI*2);g.stroke();g.restore()}
 function drawDeadEnemy(e){
- const p=iso(e.x,e.y),row={skeleton:1,ghoul:3,bat:5}[e.type],u=Math.min(1,e.age/.30);
- g.save();g.globalAlpha=Math.max(0,1-Math.max(0,e.age-.6));g.translate(Math.round(p.x),Math.round(p.y));g.scale(e.face<0?-1:1,1);g.rotate(u*1.35);g.scale(.87,1-u*.2);
- if(A[ENEMY_ATLAS])g.drawImage(A[ENEMY_ATLAS],0,row*64,64,64,-32,-61,64,64);g.restore()
+ const p=iso(e.x,e.y),row={skeleton:0,ghoul:1,bat:2}[e.type],f=frameAt(ENEMY_DEATH_FRAMES,e.age),k=e.elite?1.14:.96;
+ // Six drawn poses, not a rotated walking frame. Both directions share the same ground pivot.
+ // Bats descend smoothly from their flight height; ground enemies buckle and settle.
+ const z=e.type==='bat'?Math.max(0,14*(1-e.age/.42)):0;
+ g.save();g.globalAlpha=Math.max(0,Math.min(1,(CORPSE_LIFE-e.age)/.45));
+ g.translate(Math.round(p.x),Math.round(p.y-z));g.scale(e.face<0?-k:k,k);
+ g.filter='saturate(.79) contrast(.92) sepia(.06) brightness(.86)';
+ if(A[ENEMY_DEATH_ATLAS])g.drawImage(A[ENEMY_DEATH_ATLAS],f*64,row*64,64,64,-32,-61,64,64);
+ g.restore()
 }
 function drawEquipmentIcon(cell,x,y){if(cell==null||!A[GEAR_ATLAS])return;g.drawImage(A[GEAR_ATLAS],cell*40,0,40,40,Math.round(x)-20,Math.round(y)-20,40,40)}
 function newRow(gender,action){return (gender==='female'?3:0)+(action==='attack'?1:action==='special'?2:0)}
